@@ -1,0 +1,62 @@
+{
+  "name": "whatblocks",
+  "version": "1.0.0",
+  "description": "Lists the installed packages whose peer or engine ranges block a major upgrade, and the lowest release that unblocks each.",
+  "type": "module",
+  "bin": {
+    "whatblocks": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test \"test/*.test.ts\"",
+    "test:live": "node --test test/live/registry.live.ts",
+    "prepack": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UjwalAKrishna/whatblocks.git"
+  },
+  "homepage": "https://github.com/UjwalAKrishna/whatblocks#readme",
+  "bugs": {
+    "url": "https://github.com/UjwalAKrishna/whatblocks/issues"
+  },
+  "license": "MIT",
+  "author": "Ujwal A Krishna",
+  "keywords": [
+    "peer-dependencies",
+    "peerdependencies",
+    "eresolve",
+    "upgrade",
+    "major-upgrade",
+    "lockfile",
+    "package-lock",
+    "pnpm-lock",
+    "yarn-lock",
+    "engines",
+    "react-19",
+    "npm",
+    "pnpm",
+    "yarn",
+    "cli"
+  ],
+  "dependencies": {
+    "semver": "^7.8.6"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^26.6.12",
+    "@types/semver": "^7.8.0",
+    "typescript": "^7.1.2",
+    "yaml": "^2.9.1"
+  }
+}
