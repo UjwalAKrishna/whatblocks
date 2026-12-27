@@ -1,0 +1,273 @@
+import { styleText } from "node:util";
+import type { Analysis, Blocker } from "./analyze.ts";
+
+export interface LockInfo {
+  kind: string;
+  path: string;
+  packages: number;
+}
+
+const MAX_RANGE = 26;
+const MAX_NAMES = 6;
+
+export function jsonReport(
+  analysis: Analysis,
+  lockfile: LockInfo,
+  registry: string,
+): string {
+  const {
+    target,
+    installed,
+    declaring,
+    accepting,
+    blockers,
+    workspace,
+    unchecked,
+  } = analysis;
+  const count = (status: Blocker["status"]): number =>
+    blockers.filter((item) => item.status === status).length;
+  const report = {
+    version: 1,
+    target: {
+      name: target.name,
+      requested: target.requested,
+      version: target.version,
+      kind: target.kind,
+      installed,
+    },
+    lockfile,
+    registry,
+    summary: {
+      declaring,
+      accepting,
+      blocking: blockers.length,
+      upgrade: count("upgrade"),
+      none: count("none"),
+      uncheckedUpgrade: count("unchecked"),
+      workspace: workspace.length,
+      unchecked: unchecked.length,
+    },
+    blockers,
+    workspace,
+    unchecked,
+  };
+  return `${JSON.stringify(report, null, 2)}\n`;
+}
+
+type Style = Parameters<typeof styleText>[0];
+
+export function textReport(
+  analysis: Analysis,
+  lockfile: LockInfo,
+  color: boolean,
+): string {
+  const paint = (style: Style, text: string): string =>
+    color ? styleText(style, text, { validateStream: false }) : text;
+  const { target, installed, blockers, workspace, unchecked } =
+    printable(analysis);
+  const field = target.kind === "engine" ? "engines.node" : "a peer range";
+  const lines: string[] = [];
+
+  const from =
+    target.kind === "engine"
+      ? ""
+      : ` (installed: ${installed.join(", ") || "not installed"})`;
+  lines.push(`${paint("bold", `${target.name} ${target.version}`)}${from}`);
+  lines.push(paint("dim", `${lockfile.path}: ${lockfile.packages} packages`));
+
+  const upgradable = blockers.filter((item) => item.status === "upgrade");
+  if (upgradable.length > 0) {
+    lines.push(
+      "",
+      paint(
+        "yellow",
+        `Blocked, a newer release accepts it (${upgradable.length})`,
+      ),
+    );
+    lines.push(
+      ...table(
+        ["PACKAGE", "INSTALLED", "ACCEPTS", "UPGRADE TO", "HOW"],
+        upgradable.map((item) => [
+          item.name,
+          item.version,
+          shorten(item.range),
+          item.upgrade?.lowest ?? "",
+          how(item),
+        ]),
+        upgradable.map(notes),
+        paint,
+      ),
+    );
+  }
+
+  const stuck = blockers.filter((item) => item.status === "none");
+  if (stuck.length > 0) {
+    lines.push(
+      "",
+      paint("red", `Blocked, no release accepts it (${stuck.length})`),
+    );
+    lines.push(
+      ...table(
+        ["PACKAGE", "INSTALLED", "ACCEPTS", "NEWEST", "PULLED IN BY"],
+        stuck.map((item) => [
+          item.name,
+          item.version,
+          shorten(item.range),
+          item.newest ?? "-",
+          parents(item),
+        ]),
+        stuck.map(notes),
+        paint,
+      ),
+    );
+  }
+
+  const unknown = blockers.filter((item) => item.status === "unchecked");
+  if (unknown.length > 0) {
+    lines.push(
+      "",
+      paint(
+        "red",
+        `Blocked, releases could not be checked (${unknown.length})`,
+      ),
+    );
+    lines.push(
+      ...table(
+        ["PACKAGE", "INSTALLED", "ACCEPTS", "REASON"],
+        unknown.map((item) => [
+          item.name,
+          item.version,
+          shorten(item.range),
+          item.reason ?? "",
+        ]),
+        unknown.map(notes),
+        paint,
+      ),
+    );
+  }
+
+  if (workspace.length > 0) {
+    lines.push(
+      "",
+      paint("yellow", `Your own packages that declare ${field} without it`),
+    );
+    for (const own of workspace)
+      lines.push(`  ${own.name}  ${own.range}  (${own.path})`);
+  }
+
+  if (unchecked.length > 0) {
+    lines.push("", paint("yellow", `Not checked (${unchecked.length})`));
+    const byReason = Map.groupBy(unchecked, (item) => item.reason);
+    for (const [reason, items] of byReason) {
+      const names = items
+        .slice(0, MAX_NAMES)
+        .map((item) => `${item.name}@${item.version}`);
+      const more =
+        items.length > MAX_NAMES ? ` +${items.length - MAX_NAMES} more` : "";
+      lines.push(`  ${reason}: ${names.join(", ")}${more}`);
+    }
+  }
+
+  lines.push("", summary(analysis, field, paint));
+  return `${lines.join("\n")}\n`;
+}
+
+function summary(
+  analysis: Analysis,
+  field: string,
+  paint: (style: Style, text: string) => string,
+): string {
+  const { declaring, accepting, blockers, unchecked, target } = analysis;
+  if (declaring === 0 && unchecked.length === 0) {
+    const what =
+      target.kind === "engine"
+        ? "engines.node"
+        : `a peer range for ${target.name}`;
+    return paint(
+      "green",
+      `No installed package declares ${what}, so none blocks it.`,
+    );
+  }
+  const counted = `${accepting} of ${declaring} packages that declare ${field} accept it`;
+  if (blockers.length > 0) {
+    return `${paint("red", `${blockers.length} ${blockers.length === 1 ? "blocker" : "blockers"}`)}, ${counted}`;
+  }
+  if (unchecked.length > 0) {
+    return paint(
+      "yellow",
+      `No blocker found, but ${unchecked.length} not checked; ${counted}`,
+    );
+  }
+  return paint("green", `Nothing blocks it: ${counted}`);
+}
+
+function parents(item: Blocker): string {
+  return item.direct ? "package.json" : ancestors(item);
+}
+
+function ancestors(item: Blocker): string {
+  const [first, ...rest] = item.via;
+  if (first === undefined) return "-";
+  return rest.length > 0 ? `${first} +${rest.length} more` : first;
+}
+
+function how(item: Blocker): string {
+  const { inRange } = item.upgrade ?? {};
+  if (inRange) return "refresh the lockfile";
+  if (item.direct) {
+    const also = item.via.length > 0 ? `, also via ${ancestors(item)}` : "";
+    return `${inRange === false ? "edit" : "see"} package.json${also}`;
+  }
+  if (item.via.length === 0) return "-";
+  return `${inRange === false ? "needs a newer parent, " : ""}via ${ancestors(item)}`;
+}
+
+function notes(item: Blocker): string[] {
+  const list: string[] = [];
+  if (item.alreadyBroken) list.push("already rejects the installed version");
+  if (item.optional) list.push("optional peer");
+  if (item.acceptedTarget) list.push(`accepts ${item.acceptedTarget}`);
+  if (item.upgrade && item.upgrade.range === null)
+    list.push("the newer release declares no range");
+  if (item.status === "none") {
+    if (item.prerelease) list.push(`prerelease ${item.prerelease} accepts it`);
+    if (item.deprecated)
+      list.push(`deprecated release ${item.deprecated} accepts it`);
+  }
+  return list;
+}
+
+function table(
+  header: string[],
+  rows: string[][],
+  extra: string[][],
+  paint: (style: Style, text: string) => string,
+): string[] {
+  const widths = header.map((title, column) =>
+    Math.max(title.length, ...rows.map((row) => row[column]?.length ?? 0)),
+  );
+  const format = (cells: string[]): string[] =>
+    cells.map((cell, column) =>
+      column === cells.length - 1 ? cell : cell.padEnd(widths[column] ?? 0),
+    );
+  const lines = [`  ${paint("dim", format(header).join("  "))}`];
+  rows.forEach((row, index) => {
+    const [name = "", ...rest] = format(row);
+    lines.push(`  ${paint("bold", name)}  ${rest.join("  ")}`);
+    const note = extra[index] ?? [];
+    if (note.length > 0) lines.push(paint("dim", `    ${note.join("; ")}`));
+  });
+  return lines;
+}
+
+function shorten(range: string): string {
+  const text = range === "" ? "*" : range;
+  return text.length > MAX_RANGE ? `${text.slice(0, MAX_RANGE - 3)}...` : text;
+}
+
+/** Lockfile and registry text must not be able to drive the terminal. */
+function printable<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data), (_key, value) =>
+    typeof value === "string" ? value.replace(/\p{Cc}/gu, "") : value,
+  ) as T;
+}
