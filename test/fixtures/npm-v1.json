@@ -1,0 +1,35 @@
+{
+  "name": "shop",
+  "lockfileVersion": 1,
+  "requires": true,
+  "dependencies": {
+    "react": {
+      "version": "17.0.2",
+      "resolved": "https://registry.npmjs.org/react/-/react-17.0.2.tgz"
+    },
+    "widget": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/widget/-/widget-1.0.0.tgz",
+      "requires": { "deep": "^1.0.0", "react": "^17.0.0" },
+      "dependencies": {
+        "deep": {
+          "version": "1.1.0",
+          "resolved": "https://registry.npmjs.org/deep/-/deep-1.1.0.tgz"
+        }
+      }
+    },
+    "deep": {
+      "version": "3.0.0",
+      "resolved": "https://registry.npmjs.org/deep/-/deep-3.0.0.tgz"
+    },
+    "legacy": {
+      "version": "npm:old-widget@2.1.0",
+      "resolved": "https://registry.npmjs.org/old-widget/-/old-widget-2.1.0.tgz",
+      "requires": { "deep": "^3.0.0" }
+    },
+    "tool": {
+      "version": "git+https://user:secret@github.com/example/tool.git#0123456",
+      "from": "tool@git"
+    }
+  }
+}

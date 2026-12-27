@@ -1,0 +1,38 @@
+lockfileVersion: "6.0"
+
+settings:
+  autoInstallPeers: true
+
+importers:
+  .:
+    dependencies:
+      react:
+        specifier: ^18.0.0
+        version: 18.2.0
+      widget:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+
+  packages/ui:
+    devDependencies:
+      legacy:
+        specifier: npm:old-widget@^2.0.0
+        version: /old-widget@2.1.0
+      shop:
+        specifier: workspace:*
+        version: link:../..
+
+packages:
+  /old-widget@2.1.0:
+    resolution: { integrity: sha512-dddd== }
+    dev: true
+
+  /react@18.2.0:
+    resolution: { integrity: sha512-eeee== }
+
+  /widget@1.0.0(react@18.2.0):
+    resolution: { integrity: sha512-ffff== }
+    peerDependencies:
+      react: ^18
+    dependencies:
+      react: 18.2.0

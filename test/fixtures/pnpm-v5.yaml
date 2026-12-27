@@ -1,0 +1,38 @@
+lockfileVersion: 5.4
+
+specifiers:
+  "@scope/kit": ^1.0.0
+  react: ^17.0.0
+  widget: ^1.0.0
+
+dependencies:
+  "@scope/kit": 1.2.0_react@17.0.2
+  react: 17.0.2
+  widget: 1.0.0_react@17.0.2
+
+packages:
+  /@scope/kit/1.2.0_react@17.0.2:
+    resolution: { integrity: sha512-aaaa== }
+    engines: { node: ">=12" }
+    peerDependencies:
+      react: ^16 || ^17
+    dependencies:
+      react: 17.0.2
+      widget: 1.0.0_react@17.0.2
+    dev: false
+
+  /react/17.0.2:
+    resolution: { integrity: sha512-bbbb== }
+    engines: { node: ">=0.10.0" }
+    dev: false
+
+  /widget/1.0.0_react@17.0.2:
+    resolution: { integrity: sha512-cccc== }
+    peerDependencies:
+      react: "*"
+    peerDependenciesMeta:
+      react:
+        optional: true
+    dependencies:
+      react: 17.0.2
+    dev: false
