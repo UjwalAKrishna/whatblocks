@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+
+# Environment files (commit only the example)
+.env
+.env.*
+!.env.example
+
+# Wrangler (Cloudflare) local state
+.wrangler/
+
+# Demo capture artifacts
+scripts/demo/node_modules/
+scripts/demo/out/
+*.webm
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
