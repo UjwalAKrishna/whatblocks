@@ -34,7 +34,7 @@ stable match. `node@24` is special: it checks `engines.node`, using the version 
 | `--no-color` | Disable colour. `NO_COLOR` and `FORCE_COLOR=1` are honoured; `NO_COLOR` wins. |
 | `-h, --help`, `-v, --version` | Usual meaning. |
 
-Exit codes: `0` nothing blocks, `1` at least one blocker, `2` usage or runtime error, `3` no blocker found but something
+Exit codes: `0` nothing blocks, `1` at least one blocker, or an own package or override that does not allow the target, `2` usage or runtime error, `3` no blocker found but something
 could not be checked, so "nothing blocks" would be a guess.
 
 ### Lockfiles
@@ -58,12 +58,17 @@ yarn 2 and later), the manifest of each locked version is fetched from the regis
 - A transitive blocker is marked when the suggested upgrade of every parent no longer depends on it.
 - A package installed through an `npm:` alias is reported under its real name, with the alias beside it. When the alias is the name
   of the target, the package is listed as what is installed there, and its version decides whether a conflict exists today.
+- Overrides are read from `overrides` (npm), `pnpm.overrides` and the `overrides` of `pnpm-lock.yaml` (pnpm), and `resolutions` (yarn).
+  A package whose range rejects the target is listed as overridden, not as a blocker, when an override of that range admits it. An
+  override that rejects the target as well is named on the blocker. An override that decides the version of a blocker is named as the
+  line to change. In yarn only a resolution for every copy of the target counts for peers.
+- An override of the target itself that does not admit the version is reported and makes the exit code 1.
 - Packages are linked to the direct dependencies that bring them in.
 - Workspace packages in the lockfile that declare a rejecting range themselves are listed separately.
 - A package that the lockfile resolved from another host is never looked up by name in the configured registry. It is unchecked.
 
 ### JSON output
-One object, `version: 1`: `target`, `lockfile`, `summary`, `blockers`, `workspace`, `unchecked`. Documented in the README.
+One object, `version: 1`: `target`, `lockfile`, `summary`, `blockers`, `overridden`, `heldBackBy`, `workspace`, `unchecked`. Documented in the README.
 
 ## 4. Network
 Anonymous `GET` requests for package metadata to the configured registry, with a generic user agent. At most 16 at a
@@ -79,6 +84,7 @@ src/npm.ts, pnpm.ts, yarn.ts   parsers, text in, install graph out
 src/yaml.ts        reader for the YAML subset the lockfiles use
 src/graph.ts       shared graph model
 src/registry.ts    registry client and disk cache
+src/overrides.ts   overrides and resolutions, and which packages they cover
 src/analyze.ts     target resolution, blockers, fixes
 src/report.ts      text and JSON rendering
 test/              unit tests, fake registry, CLI tests, separate live test
@@ -88,6 +94,7 @@ website/, scripts/demo/, assets/, MARKETING/
 
 ## 6. Test plan
 - Parsers against small lockfiles for every supported version, including aliases, workspaces, links, patches and git sources.
+- Overrides against one small project per package manager and the case of Gutenberg.
 - The YAML reader against `yaml` on the same files, and on real lockfiles locally.
 - Registry client and CLI against a fake registry on fixed ports 19080-19099: retries, timeouts, 404, bad JSON, ETag,
   offline, corrupt cache.
@@ -98,5 +105,5 @@ npm package `whatblocks` from `release.yml` on `v*` tags with provenance. Static
 project `whatblocks`.
 
 ## 8. Left out of the first version
-Bun and deno lockfiles; pnpm's opt-in v13 lockfile format, which is refused with a message; `.npmrc` and credentials; `overrides`, `resolutions` and `peerDependencyRules`; checking the
+Bun and deno lockfiles; pnpm's opt-in v13 lockfile format, which is refused with a message; `.npmrc` and credentials; `peerDependencyRules` and `packageExtensions`; checking the
 peers of the suggested release; npm, pnpm and yarn as engines; opening pull requests.
