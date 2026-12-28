@@ -1,0 +1,82 @@
+{
+  "product": "whatblocks",
+  "tagline": "See which packages block a major upgrade.",
+  "install": "npx whatblocks react@19",
+  "url": "https://whatblocks.pages.dev",
+  "accent": "#ff8a4c",
+  "og": {
+    "command": "npx whatblocks react@19",
+    "text": "\u001b[31mBlocked, no release accepts it (4)\u001b[39m\n  \u001b[2mPACKAGE               INSTALLED  ACCEPTS                 NEWEST  PULLED IN BY\u001b[22m\n  \u001b[1mreact-beautiful-dnd \u001b[22m  13.1.1     ... ^17.0.0 || ^18.0.0  13.1.1  package.json\n  \u001b[1mreact-onclickoutside\u001b[22m  6.13.2     ... ^17.x || ^18.x      6.13.2  react-datepicker\n\u001b[2m    goes away with react-datepicker@7.6.0\u001b[22m\n  \u001b[1mreact-popper        \u001b[22m  2.3.0      ^16.8.0 || ^17 || ^18   2.3.0   react-datepicker\n\u001b[2m    goes away with react-datepicker@7.6.0\u001b[22m\n  \u001b[1muse-memo-one        \u001b[22m  1.1.3      ... ^17.0.0 || ^18.0.0  1.1.3   react-beautiful-dnd"
+  },
+  "scenes": [
+    {
+      "title": "Ask before you upgrade",
+      "caption": "Eight packages need a newer release. Four have none that accepts React 19.",
+      "hold": 13000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx whatblocks react@19"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[1mreact 19.3.1\u001b[22m (installed: 18.3.1)\n\u001b[2mpackage-lock.json: 176 packages\u001b[22m\n\n\u001b[33mBlocked, a newer release accepts it (8)\u001b[39m\n  \u001b[2mPACKAGE                 INSTALLED  ACCEPTS                 UPGRADE TO  HOW\u001b[22m\n  \u001b[1m@headlessui/react     \u001b[22m  1.7.19     ^16 || ^17 || ^18       2.2.0       edit package.json\n  \u001b[1m@testing-library/react\u001b[22m  14.3.1     ^18.0.0                 16.1.0      edit package.json\n  \u001b[1mreact-datepicker      \u001b[22m  4.25.0     ^16.9.0 || ^17 || ^18   7.6.0       edit package.json\n  \u001b[1mreact-dom             \u001b[22m  18.3.1     ^18.3.1                 19.0.0      edit package.json\n  \u001b[1mreact-helmet-async    \u001b[22m  1.3.0      ... ^17.0.0 || ^18.0.0  3.0.0       edit package.json\n  \u001b[1mreact-hook-form       \u001b[22m  7.45.4     ^16.8.0 || ^17 || ^18   7.52.0      edit package.json\n  \u001b[1mreact-select          \u001b[22m  5.7.7      ... ^17.0.0 || ^18.0.0  5.9.0       edit package.json\n  \u001b[1mreact-redux           \u001b[22m  7.2.9      ^16.8.3 || ^17 || ^18   9.2.0       needs a newer parent, via react-beautiful-dnd\n\n\u001b[31mBlocked, no release accepts it (4)\u001b[39m\n  \u001b[2mPACKAGE               INSTALLED  ACCEPTS                 NEWEST  PULLED IN BY\u001b[22m\n  \u001b[1mreact-beautiful-dnd \u001b[22m  13.1.1     ... ^17.0.0 || ^18.0.0  13.1.1  package.json\n  \u001b[1mreact-onclickoutside\u001b[22m  6.13.2     ... ^17.x || ^18.x      6.13.2  react-datepicker\n\u001b[2m    goes away with react-datepicker@7.6.0\u001b[22m\n  \u001b[1mreact-popper        \u001b[22m  2.3.0      ^16.8.0 || ^17 || ^18   2.3.0   react-datepicker\n\u001b[2m    goes away with react-datepicker@7.6.0\u001b[22m\n  \u001b[1muse-memo-one        \u001b[22m  1.1.3      ... ^17.0.0 || ^18.0.0  1.1.3   react-beautiful-dnd\n\n\u001b[31m12 blockers\u001b[39m, 5 of 17 packages that declare a peer range accept it\n"
+        }
+      ]
+    },
+    {
+      "title": "Find the ones without a fix",
+      "caption": "Two of the four go away when react-datepicker is upgraded. The other two do not.",
+      "hold": 6000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx whatblocks react@19 --json | jq -r '.blockers[] | select(.status==\"none\") | .name'"
+        },
+        {
+          "type": "output",
+          "text": "react-beautiful-dnd\nreact-onclickoutside\nreact-popper\nuse-memo-one\n"
+        },
+        {
+          "type": "pause",
+          "ms": 1500
+        },
+        {
+          "type": "command",
+          "text": "npx whatblocks react@19 --json | jq -r '.blockers[] | select(.status==\"none\" and .droppedBy==[]) | .name'"
+        },
+        {
+          "type": "output",
+          "text": "react-beautiful-dnd\nuse-memo-one\n"
+        }
+      ]
+    },
+    {
+      "title": "Check a Node.js version",
+      "caption": "node@24 compares engines.node. Exit code 0 means nothing blocks.",
+      "hold": 5000,
+      "steps": [
+        {
+          "type": "command",
+          "text": "npx whatblocks node@24"
+        },
+        {
+          "type": "output",
+          "text": "\u001b[1mnode 24.24.0\u001b[22m\n\u001b[2mpackage-lock.json: 176 packages\u001b[22m\n\n\u001b[32mNothing blocks it: 97 of 97 packages that declare engines.node accept it\u001b[39m\n"
+        },
+        {
+          "type": "pause",
+          "ms": 800
+        },
+        {
+          "type": "command",
+          "text": "echo \"exit code $?\""
+        },
+        {
+          "type": "output",
+          "text": "exit code 0\n"
+        }
+      ]
+    }
+  ]
+}

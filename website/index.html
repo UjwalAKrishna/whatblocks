@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>whatblocks: find the packages that block a major upgrade</title>
+<meta name="description" content="A command line tool that reads your npm, pnpm or yarn lockfile and lists the packages that block an upgrade such as React 19, and the lowest release that unblocks each.">
+<link rel="canonical" href="https://whatblocks.pages.dev/">
+<meta name="theme-color" content="#0a0807" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf7f4" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="whatblocks: find the packages that block a major upgrade">
+<meta property="og:description" content="Which installed packages reject the new version, which release fixes each, and which have none.">
+<meta property="og:url" content="https://whatblocks.pages.dev/">
+<meta property="og:image" content="https://whatblocks.pages.dev/og-preview.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="whatblocks report listing four packages without a release that accepts React 19">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg?v=1" type="image/svg+xml">
+<link rel="stylesheet" href="terminal-player.css?v=1">
+<link rel="stylesheet" href="styles.css?v=1">
+<script type="module" src="app.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"></div>
+<div class="backdrop" aria-hidden="true"><i class="grid"></i><i class="glow one"></i><i class="glow two"></i></div>
+
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="logo.svg?v=1" alt="whatblocks" width="148" height="36"></a>
+    <nav aria-label="Primary">
+      <a href="#wall">Example</a>
+      <a href="#report">Report</a>
+      <a href="#install">Install</a>
+      <a href="#limits">Limits</a>
+      <a class="nav-gh" href="https://github.com/UjwalAKrishna/whatblocks">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <p class="eyebrow">For npm, pnpm and yarn lockfiles</p>
+    <h1 id="hero-title">What is <span class="grad">blocking</span> your next major upgrade?</h1>
+    <p class="lede">whatblocks lists the installed packages that reject React 19, ESLint 10 or Node 24, the lowest release of each that accepts it, and the ones that have none.</p>
+    <div class="pill">
+      <span class="dollar" aria-hidden="true">$</span>
+      <pre><code id="hero-command">npx whatblocks react@19</code></pre>
+      <button type="button" class="copy" data-copy="hero-command" aria-label="Copy the command">Copy</button>
+    </div>
+    <p class="actions">
+      <a class="button primary magnetic" href="#wall">See an example</a>
+      <a class="button magnetic" href="https://github.com/UjwalAKrishna/whatblocks">View on GitHub</a>
+    </p>
+    <p class="note">Node.js 22 or later. MIT licence. Changes nothing in your project.</p>
+    <div class="stage">
+      <h2 class="visually-hidden">Replay of the real output</h2>
+      <div class="tilt">
+        <div id="terminal"><p class="fallback">The replay needs JavaScript. The video further down shows the same commands.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="wall" class="wrap section" aria-labelledby="wall-title">
+    <div class="head" data-reveal>
+      <p class="kicker">The sample project</p>
+      <h2 id="wall-title">Seventeen packages have an opinion about React</h2>
+      <p>npm stops at the first conflict. This is all of them, from the sample project in the repository. Step through the upgrade to see what each change clears.</p>
+    </div>
+    <div class="wall glass" id="board" data-state="0" data-reveal>
+      <div class="drop"><div class="incoming"><b>react</b><small>19.3.1</small></div></div>
+      <ul class="bricks" aria-label="Packages in the sample project that declare a peer range for React">
+        <li class="brick ok"><b>@emotion/react</b><small>11.14.0</small><em>accepts 19</em></li>
+        <li class="brick ok"><b>@emotion/use-insertion-effect-with-fallbacks</b><small>1.2.0</small><em>accepts 19</em></li>
+        <li class="brick ok"><b>@tanstack/react-virtual</b><small>3.15.4</small><em>accepts 19</em></li>
+        <li class="brick ok"><b>react-transition-group</b><small>4.4.5</small><em>accepts 19</em></li>
+        <li class="brick ok"><b>use-isomorphic-layout-effect</b><small>1.2.1</small><em>accepts 19</em></li>
+        <li class="brick fix" data-step="1"><b>@headlessui/react</b><small>1.7.19 <span class="to">to 2.2.0</span></small><em><span class="was">upgrade to 2.2.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>@testing-library/react</b><small>14.3.1 <span class="to">to 16.1.0</span></small><em><span class="was">upgrade to 16.1.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>react-datepicker</b><small>4.25.0 <span class="to">to 7.6.0</span></small><em><span class="was">upgrade to 7.6.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>react-dom</b><small>18.3.1 <span class="to">to 19.0.0</span></small><em><span class="was">upgrade to 19.0.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>react-helmet-async</b><small>1.3.0 <span class="to">to 3.0.0</span></small><em><span class="was">upgrade to 3.0.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>react-hook-form</b><small>7.45.4 <span class="to">to 7.52.0</span></small><em><span class="was">upgrade to 7.52.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix" data-step="1"><b>react-select</b><small>5.7.7 <span class="to">to 5.9.0</span></small><em><span class="was">upgrade to 5.9.0</span><span class="now">accepts 19</span></em></li>
+        <li class="brick fix gone" data-step="2"><b>react-redux</b><small>7.2.9</small><em><span class="was">via react-beautiful-dnd</span><span class="now">no longer installed</span></em></li>
+        <li class="brick bad gone" data-step="2"><b>react-beautiful-dnd</b><small>13.1.1</small><em><span class="was">no release accepts 19</span><span class="now">removed</span></em></li>
+        <li class="brick bad gone" data-step="2"><b>use-memo-one</b><small>1.1.3</small><em><span class="was">no release accepts 19</span><span class="now">no longer installed</span></em></li>
+        <li class="brick bad gone" data-step="1"><b>react-popper</b><small>2.3.0</small><em><span class="was">no release accepts 19</span><span class="now">dropped by react-datepicker</span></em></li>
+        <li class="brick bad gone" data-step="1"><b>react-onclickoutside</b><small>6.13.2</small><em><span class="was">no release accepts 19</span><span class="now">dropped by react-datepicker</span></em></li>
+      </ul>
+      <div class="steps" id="steps" hidden>
+        <button type="button" class="step" aria-pressed="true">Installed today</button>
+        <button type="button" class="step" aria-pressed="false">Apply the upgrades</button>
+        <button type="button" class="step" aria-pressed="false">Remove react-beautiful-dnd</button>
+      </div>
+      <p class="tally" id="tally" role="status"><strong>12 blockers.</strong> 5 of 17 packages accept React 19.</p>
+    </div>
+  </section>
+
+  <section id="report" class="wrap section" aria-labelledby="report-title">
+    <div class="head" data-reveal>
+      <p class="kicker">The report</p>
+      <h2 id="report-title">Each blocker comes with a next step</h2>
+    </div>
+    <div class="bento">
+      <article class="card wide" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M12 20V4M20 20v-7"/><path d="m8 8 4-4 4 4"/></svg>
+        <h3>The lowest release that unblocks it</h3>
+        <p>Not just the latest one. Deprecated releases and prereleases are skipped, and named only when nothing else is compatible.</p>
+        <pre class="sample"><code>react-datepicker  4.25.0  ^16.9.0 || ^17 || ^18  7.6.0   edit package.json
+react-hook-form   7.45.4  ^16.8.0 || ^17 || ^18  7.52.0  edit package.json</code></pre>
+      </article>
+      <article class="card" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/></svg>
+        <h3>The ones with no way out</h3>
+        <p>Packages without any compatible release are listed apart. Those are the ones to replace, and the reason to know before you start.</p>
+      </article>
+      <article class="card" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6.8 15.6 11M8.5 17.2l7.1-4.2"/></svg>
+        <h3>Who brought it in</h3>
+        <p>A package you never installed shows the direct dependency above it, and whether upgrading that one makes it go away.</p>
+      </article>
+      <article class="card" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M12 8v5M12 16h.01"/></svg>
+        <h3>Node.js too</h3>
+        <p><code>whatblocks node@24</code> checks <code>engines.node</code> of every installed package instead of peers.</p>
+      </article>
+      <article class="card" data-reveal>
+        <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4c-3 0-1 7-4 8 3 1 1 8 4 8M16 4c3 0 1 7 4 8-3 1-1 8-4 8"/></svg>
+        <h3>For scripts</h3>
+        <p><code>--json</code> for the full report, <code>--offline</code> to repeat it from the cache, and exit code 3 when something could not be checked, so silence is never mistaken for a yes.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap section" aria-labelledby="how-title">
+    <div class="head" data-reveal>
+      <p class="kicker">How it works</p>
+      <h2 id="how-title">Lockfile, ranges, registry</h2>
+    </div>
+    <ol class="flow">
+      <li data-reveal><h3>Read what is installed</h3><p>npm 1 to 3, pnpm 5.3 to 9, yarn 1, and yarn 2 and later. Only the lockfile and your <code>package.json</code> files are read.</p></li>
+      <li data-reveal><h3>Test every declared range</h3><p>Ranges are evaluated with <code>semver</code>, the package npm itself uses. It is the only runtime dependency.</p></li>
+      <li data-reveal><h3>Search the releases</h3><p>For each blocker, every newer release is tested against the target. The answers are cached on your disk.</p></li>
+    </ol>
+  </section>
+
+  <section id="install" class="wrap section" aria-labelledby="install-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Install</p>
+      <h2 id="install-title">Nothing to set up</h2>
+    </div>
+    <div class="glass install" data-tabs data-reveal>
+      <div class="panel" id="p-once"><h3>Run once</h3>
+        <div class="code"><pre><code id="c-once">npx whatblocks react@19
+npx whatblocks eslint@10
+npx whatblocks node@24</code></pre><button type="button" class="copy" data-copy="c-once" aria-label="Copy the commands">Copy</button></div>
+        <p>Run it in the folder that holds the lockfile.</p></div>
+      <div class="panel" id="p-pnpm"><h3>pnpm and yarn</h3>
+        <div class="code"><pre><code id="c-pnpm">pnpm dlx whatblocks react@19
+yarn dlx whatblocks react@19</code></pre><button type="button" class="copy" data-copy="c-pnpm" aria-label="Copy the commands">Copy</button></div>
+        <p><code>yarn dlx</code> needs yarn 2 or later. With yarn 1, use <code>npx</code>.</p></div>
+      <div class="panel" id="p-pipe"><h3>In a pipe</h3>
+        <div class="code"><pre><code id="c-pipe">git show main:pnpm-lock.yaml | npx whatblocks react@19 --lockfile - --json</code></pre><button type="button" class="copy" data-copy="c-pipe" aria-label="Copy the command">Copy</button></div>
+        <p>Exit code 0 means nothing blocks, 1 that something does, 2 is an error, 3 means some packages could not be checked.</p></div>
+    </div>
+  </section>
+
+  <section id="demo" class="wrap section" aria-labelledby="demo-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Demo</p>
+      <h2 id="demo-title">The same project in 48 seconds</h2>
+    </div>
+    <video controls preload="none" poster="poster.jpg?v=1" width="1920" height="1080" data-reveal>
+      <source src="demo.mp4?v=1" type="video/mp4">
+    </video>
+    <p class="note">No sound. Terminal output captured on 28 December 2026.</p>
+  </section>
+
+  <section id="limits" class="wrap section" aria-labelledby="limits-title">
+    <div class="head" data-reveal>
+      <p class="kicker">Limits</p>
+      <h2 id="limits-title">What the answer does not tell you</h2>
+    </div>
+    <div class="faq" data-reveal>
+      <details open><summary>Does “accepts” mean it works?</summary><p>No. It means the author’s declared range includes the version. A range such as <code>&gt;=16</code> accepts React 19 whether or not anyone tried it. A package that uses React without declaring a peer is not seen at all.</p></details>
+      <details><summary>Is the suggested upgrade safe?</summary><p>It is the lowest release that accepts the target, and it may be a major upgrade with breaking changes. The new peers of that release are not checked. Run whatblocks again after upgrading.</p></details>
+      <details><summary>Does it know my overrides?</summary><p>No. <code>overrides</code>, <code>resolutions</code> and <code>peerDependencyRules</code> are not read. A package you already forced shows up as a blocker, marked as a conflict that exists today.</p></details>
+      <details><summary>What about private packages?</summary><p><code>.npmrc</code> and credentials are not read. Packages that your lockfile resolved from another host are listed as not checked, and their names are not sent to the public registry.</p></details>
+      <details><summary>What does it send?</summary><p>Anonymous requests for package metadata to the npm registry, or the one you name with <code>--registry</code>. No telemetry.</p></details>
+      <details><summary>Has it been checked on real projects?</summary><p>Its reports on eleven open source lockfiles were compared with a separate script. The README lists the projects, and where the answer was incomplete.</p></details>
+    </div>
+  </section>
+
+  <section class="wrap section final" aria-labelledby="final-title">
+    <h2 id="final-title">Know before you bump</h2>
+    <div class="pill">
+      <span class="dollar" aria-hidden="true">$</span>
+      <pre><code id="final-command">npx whatblocks react@19</code></pre>
+      <button type="button" class="copy" data-copy="final-command" aria-label="Copy the command">Copy</button>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>whatblocks is MIT licensed.</p>
+  <nav aria-label="Footer">
+    <a href="https://github.com/UjwalAKrishna/whatblocks">GitHub</a>
+    <a href="https://www.npmjs.com/package/whatblocks">npm</a>
+    <a href="https://github.com/UjwalAKrishna/whatblocks/issues">Issues</a>
+    <a href="https://github.com/UjwalAKrishna/whatblocks/blob/main/LICENSE">Licence</a>
+  </nav>
+</footer>
+<p class="visually-hidden" id="status" role="status"></p>
+</body>
+</html>
