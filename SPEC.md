@@ -39,7 +39,7 @@ could not be checked, so "nothing blocks" would be a guess.
 
 ### Lockfiles
 - npm: `package-lock.json` and `npm-shrinkwrap.json`, versions 1, 2 and 3.
-- pnpm: `pnpm-lock.yaml`, versions 5.3 to 9.
+- pnpm: `pnpm-lock.yaml`, versions 5.3 to 9. pnpm 11 and later put a second document in the file; the last one is read.
 - yarn: `yarn.lock` from yarn 1 and from yarn 2 and later.
 
 The format is detected from the content. Where a lockfile does not record peers or engines (npm v1, yarn 1; engines in
@@ -96,5 +96,5 @@ npm package `whatblocks` from `release.yml` on `v*` tags with provenance. Static
 project `whatblocks`.
 
 ## 8. Left out of the first version
-Bun and deno lockfiles; `.npmrc` and credentials; `overrides`, `resolutions` and `peerDependencyRules`; checking the
+Bun and deno lockfiles; pnpm's opt-in v13 lockfile format, which is refused with a message; `.npmrc` and credentials; `overrides`, `resolutions` and `peerDependencyRules`; checking the
 peers of the suggested release; npm, pnpm and yarn as engines; opening pull requests.
