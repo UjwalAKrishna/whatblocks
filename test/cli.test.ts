@@ -192,6 +192,35 @@ Blocked, releases could not be checked (1)
     );
   });
 
+  test("conflicts that exist today are said once when they are all of that kind", async () => {
+    const entry = (react: string) => ({
+      version: "1.0.0",
+      peerDependencies: { react },
+    });
+    const input = (third: string): string =>
+      JSON.stringify({
+        lockfileVersion: 3,
+        packages: {
+          "node_modules/react": { version: "18.2.0" },
+          "node_modules/widget": entry("^17"),
+          "node_modules/old-widget": entry(third),
+        },
+      });
+    const args = ["react@19", "--lockfile", "-"];
+    const all = await run(args, { input: input("^16") });
+    assert.match(
+      all.stdout,
+      /All of them already reject the installed version/,
+    );
+    assert.equal(all.stdout.match(/already/g)?.length, 1);
+    const some = await run(args, { input: input("^18") });
+    assert.doesNotMatch(some.stdout, /All of them/);
+    assert.match(
+      some.stdout,
+      /widget .*\n {4}already rejects the installed version/,
+    );
+  });
+
   test("nothing blocks: exit 0", async () => {
     const cwd = await project("npm", "npm-v3.json", "package-lock.json");
     const result = await run(["react@18"], { cwd });

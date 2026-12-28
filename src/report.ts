@@ -75,6 +75,9 @@ export function textReport(
   lines.push(`${paint("bold", `${target.name} ${target.version}`)}${from}`);
   lines.push(paint("dim", `${lockfile.path}: ${lockfile.packages} packages`));
 
+  const everyBroken =
+    blockers.length > 1 && blockers.every((item) => item.alreadyBroken);
+  const note = (item: Blocker): string[] => notes(item, everyBroken);
   const upgradable = blockers.filter((item) => item.status === "upgrade");
   if (upgradable.length > 0) {
     lines.push(
@@ -94,7 +97,7 @@ export function textReport(
           item.upgrade?.lowest ?? "",
           how(item),
         ]),
-        upgradable.map(notes),
+        upgradable.map(note),
         paint,
       ),
     );
@@ -116,7 +119,7 @@ export function textReport(
           item.newest ?? "-",
           parents(item),
         ]),
-        stuck.map(notes),
+        stuck.map(note),
         paint,
       ),
     );
@@ -140,7 +143,7 @@ export function textReport(
           shorten(item.range),
           item.reason ?? "",
         ]),
-        unknown.map(notes),
+        unknown.map(note),
         paint,
       ),
     );
@@ -166,6 +169,14 @@ export function textReport(
         items.length > MAX_NAMES ? ` +${items.length - MAX_NAMES} more` : "";
       lines.push(`  ${reason}: ${names.join(", ")}${more}`);
     }
+  }
+
+  // Said once instead of on every row when the project already runs with these conflicts.
+  if (everyBroken) {
+    lines.push(
+      "",
+      paint("dim", "All of them already reject the installed version."),
+    );
   }
 
   lines.push("", summary(analysis, field, paint));
@@ -222,9 +233,10 @@ function how(item: Blocker): string {
   return `${inRange === false ? "needs a newer parent, " : ""}via ${ancestors(item)}`;
 }
 
-function notes(item: Blocker): string[] {
+function notes(item: Blocker, everyBroken: boolean): string[] {
   const list: string[] = [];
-  if (item.alreadyBroken) list.push("already rejects the installed version");
+  if (item.alreadyBroken && !everyBroken)
+    list.push("already rejects the installed version");
   if (item.optional) list.push("optional peer");
   if (item.droppedBy.length > 0) {
     list.push(`goes away with ${item.droppedBy.join(", ")}`);
