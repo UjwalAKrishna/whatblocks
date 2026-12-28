@@ -272,6 +272,30 @@ test("other content is refused", () => {
   );
 });
 
+test("every lockfile format records the name a package is installed under", async () => {
+  for (const [file, id] of [
+    ["npm-v3.json", "old-widget@2.1.0"],
+    ["npm-v1.json", "old-widget@2.1.0"],
+    ["pnpm-v6.yaml", "old-widget@2.1.0"],
+    ["pnpm-v9.yaml", "old-widget@2.1.0"],
+    ["yarn-v1.lock", "old-widget@2.1.0"],
+    ["yarn-v8.lock", "old-widget@2.1.0"],
+  ] as const) {
+    const graph = await load(file);
+    assert.deepEqual([...get(graph, id).aliases], ["legacy"], file);
+  }
+  const pnpm5 = parseLockfile(`lockfileVersion: 5.4
+specifiers:
+  legacy: npm:old-widget@^2.0.0
+dependencies:
+  legacy: /old-widget/2.1.0
+packages:
+  /old-widget/2.1.0:
+    resolution: { integrity: sha512-aaaa== }
+`);
+  assert.deepEqual([...get(pnpm5, "old-widget@2.1.0").aliases], ["legacy"]);
+});
+
 describe("project folder", () => {
   let root = "";
   before(async () => {
@@ -352,6 +376,7 @@ describe("project folder", () => {
     assert.deepEqual(requests(get(graph, "old-widget@2.1.0")), [
       "direct packages/ui ^2.0.0",
     ]);
+    assert.deepEqual([...get(graph, "old-widget@2.1.0").aliases], ["legacy"]);
     assert.ok(
       requests(get(graph, "widget@1.0.0")).includes("direct tools/a/b ^1.0.0"),
     );
