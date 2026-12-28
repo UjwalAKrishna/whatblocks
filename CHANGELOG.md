@@ -11,5 +11,6 @@ Initial release.
 - report installed packages whose peer range rejects a target version, with the lowest and highest compatible release
 - check `engines.node` with `node@<version>`
 - read npm lockfiles 1 to 3, pnpm lockfiles 5.3 to 9, yarn 1, and yarn 2 and later
+- report `npm:` aliases under the real package, also when the alias is the name of the target
 - mark transitive blockers that go away when their parent is upgraded
 - `--json`, `--offline`, `--registry`, `--cache-dir` and `--lockfile`

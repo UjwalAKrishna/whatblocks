@@ -140,6 +140,7 @@ Blocked, releases could not be checked (1)
       version: "19.2.0",
       kind: "peer",
       installed: ["18.2.0"],
+      aliased: [],
     });
     assert.deepEqual(report.lockfile, {
       kind: "npm",
@@ -160,6 +161,7 @@ Blocked, releases could not be checked (1)
       {
         name: "widget",
         version: "1.0.0",
+        aliases: [],
         range: "^18",
         optional: true,
         alreadyBroken: false,
@@ -219,6 +221,28 @@ Blocked, releases could not be checked (1)
       some.stdout,
       /widget .*\n {4}already rejects the installed version/,
     );
+  });
+
+  test("a package installed under the target's name is shown as itself", async () => {
+    const lock = {
+      lockfileVersion: 3,
+      packages: {
+        "node_modules/react": { name: "old-widget", version: "2.1.0" },
+        "node_modules/gadget": {
+          name: "widget",
+          version: "1.0.0",
+          peerDependencies: { react: "^18" },
+        },
+      },
+    };
+    const result = await run(["react@19", "--lockfile", "-"], {
+      input: JSON.stringify(lock),
+    });
+    assert.match(
+      result.stdout,
+      /^react 19\.2\.0 \(installed: old-widget@2\.1\.0 as react\)\n/,
+    );
+    assert.match(result.stdout, /\n {2}widget .*\n {4}.*installed as gadget/);
   });
 
   test("nothing blocks: exit 0", async () => {

@@ -74,6 +74,8 @@ Blocked, no release accepts it (4)
 | `edit package.json` | The range in your `package.json` does not admit a compatible release yet |
 | `refresh the lockfile` | Every range that asks for the package already admits one, so an update is enough |
 | `needs a newer parent, via X` | A package you do not control pins it. X is the direct dependency that brings it in. |
+| `installed: P@N as X` | Another package P is installed under the name of the target, through an `npm:` alias. Peer ranges are compared with the version of P. |
+| `installed as X` | The package is installed under the alias X |
 | `goes away with X@N` | The suggested upgrade of every parent no longer depends on this package |
 | `already rejects the installed version` | This conflict exists today; the upgrade does not cause it |
 | `accepts 19.1.0` | The package pins another version of the major you asked for. Try that one. |
@@ -116,6 +118,7 @@ One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blocker
 {
   "name": "react-datepicker",
   "version": "4.25.0",
+  "aliases": [],
   "range": "^16.9.0 || ^17 || ^18",
   "optional": false,
   "alreadyBroken": false,
@@ -137,7 +140,7 @@ One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blocker
 }
 ```
 
-`status` is `upgrade`, `none` or `unchecked`. `upgrade.range` is `null` when the release no longer declares the peer. `upgrade.inRange` is `null` when a range could not be found. `direct` is `null` when the lockfile does not say and no `package.json` was read.
+`target.installed` lists the installed versions of the target, and `target.aliased` the packages (`name`, `version`) installed under its name. `status` is `upgrade`, `none` or `unchecked`. `upgrade.range` is `null` when the release no longer declares the peer. `upgrade.inRange` is `null` when a range could not be found. `direct` is `null` when the lockfile does not say and no `package.json` was read.
 
 ## Lockfiles
 
@@ -173,7 +176,7 @@ Blockers and the lowest and highest compatible releases matched in every row. Wh
 
 - **Failed:** the pnpm repository itself uses pnpm's opt-in `v13` lockfile format. whatblocks refuses it with a message.
 - **Incomplete:** Gutenberg overrides the `eslint` peer of three plugins in `package.json`. whatblocks does not read overrides, so it still lists them, marked as conflicts that exist today.
-- **Incomplete:** Dify installs another package under the name `vite`. whatblocks reports `vite` itself as not installed.
+- **Fixed since:** Dify installs another package under the name `vite`. whatblocks used to report `vite` as not installed. It now prints `installed: @voidzero-dev/vite-plus-core@8.4.4001 as vite`.
 - **Correct but easy to misread:** for `emoji-mart` 3 in Rocket.Chat it suggests 5.0.0, which declares no React range because it is a different kind of package. The note "the newer release declares no range" is the hint to read its changelog.
 
 On the sample project above, applying the suggested upgrades and removing `react-beautiful-dnd` gave a tree that `npm install` resolved without a conflict. Before that, installing with React 19 and no lockfile failed with `ERESOLVE`.

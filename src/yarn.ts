@@ -56,6 +56,7 @@ export function parseYarnClassic(text: string): LockGraph {
         ? sourceFromUrl(entry.fields.resolved)
         : { kind: "other", detail: first.range },
     });
+    if (alias && alias !== first.name) added.aliases.add(first.name);
     for (const pattern of entry.patterns) byPattern.set(pattern, added);
     parents.push({ entry, added });
   }
@@ -63,7 +64,7 @@ export function parseYarnClassic(text: string): LockGraph {
     for (const [name, range] of Object.entries(entry.dependencies)) {
       const target = byPattern.get(`${name}@${range}`);
       if (target) {
-        addRequest(target, {
+        addRequest(target, name, {
           parent: added.id,
           direct: false,
           range: withoutAlias(range),
@@ -175,7 +176,7 @@ export function parseYarnBerry(text: string): LockGraph {
         target ?? (candidates?.size === 1 ? [...candidates][0] : undefined);
       if (!found) continue;
       const isRange = range.startsWith("npm:") || !/^[a-z+]+:/.test(range);
-      addRequest(found, {
+      addRequest(found, name, {
         parent,
         direct,
         range: isRange ? withoutAlias(range) : null,

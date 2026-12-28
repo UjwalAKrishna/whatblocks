@@ -142,7 +142,7 @@ function graphOf(...specs: string[]): LockGraph {
       nodeEngine: engines?.node ?? null,
       source: { kind: "registry", host: null },
     });
-    if (range) addRequest(added, { parent: ".", direct: true, range });
+    if (range) addRequest(added, name, { parent: ".", direct: true, range });
   }
   return graph;
 }
@@ -293,7 +293,11 @@ describe("fixes", () => {
       nodeEngine: null,
       source: { kind: "registry", host: null },
     });
-    addRequest(added, { parent: ".", direct: true, range: "^1.0.0" });
+    addRequest(added, added.name, {
+      parent: ".",
+      direct: true,
+      range: "^1.0.0",
+    });
     const blocker = only(await check(graph));
     assert.equal(blocker.status, "unchecked");
     assert.equal(blocker.reason, "not found in the registry");
@@ -311,7 +315,7 @@ describe("how a blocker got in", () => {
     const widget = graph.packages.get("widget@1.0.0");
     assert.ok(widget);
     // As in a pnpm lockfile: the range the parent wrote is not recorded.
-    addRequest(widget, {
+    addRequest(widget, "widget", {
       parent: `${parent}@1.0.0`,
       direct: false,
       range: null,
@@ -339,7 +343,7 @@ describe("how a blocker got in", () => {
     );
     const stuck = graph.packages.get("stuck@1.0.0");
     assert.ok(stuck);
-    addRequest(stuck, {
+    addRequest(stuck, "stuck", {
       parent: "dropped@1.0.0",
       direct: false,
       range: "^1.0.0",
@@ -348,7 +352,7 @@ describe("how a blocker got in", () => {
       (await check(graph)).blockers.find((item) => item.name === "stuck");
     assert.deepEqual((await find())?.droppedBy, ["dropped@2.0.0"]);
     // A second parent without an upgrade keeps it installed.
-    addRequest(stuck, {
+    addRequest(stuck, "stuck", {
       parent: "react@18.2.0",
       direct: false,
       range: "^1.0.0",
@@ -360,7 +364,11 @@ describe("how a blocker got in", () => {
     const graph = nested("relaxed");
     const relaxed = graph.packages.get("relaxed@1.0.0");
     assert.ok(relaxed);
-    addRequest(relaxed, { parent: "widget@1.0.0", direct: false, range: "*" });
+    addRequest(relaxed, "relaxed", {
+      parent: "widget@1.0.0",
+      direct: false,
+      range: "*",
+    });
     assert.deepEqual(only(await check(graph)).via, ["relaxed"]);
   });
 });
@@ -417,6 +425,59 @@ describe("what is counted", () => {
     assert.deepEqual(
       analysis.blockers.map((item) => `${item.name}@${item.version}`),
       ["widget@1.0.0"],
+    );
+  });
+});
+
+describe("aliases", () => {
+  const lock = (packages: object): LockGraph =>
+    parseLockfile(JSON.stringify({ lockfileVersion: 3, packages }));
+
+  test("another package under the target's name is reported as that package", async () => {
+    const analysis = await check(
+      lock({
+        "": { dependencies: { react: "npm:other-react@^18.0.0" } },
+        "node_modules/react": { name: "other-react", version: "18.5.0" },
+        "node_modules/widget": {
+          version: "1.0.0",
+          peerDependencies: { react: "^17" },
+        },
+      }),
+    );
+    assert.deepEqual(analysis.installed, []);
+    assert.deepEqual(analysis.aliased, [
+      { name: "other-react", version: "18.5.0" },
+    ]);
+    assert.equal(only(analysis).alreadyBroken, true);
+  });
+
+  test("the target under another name counts as installed", async () => {
+    const analysis = await check(
+      lock({
+        "": { dependencies: { "react-17": "npm:react@^17.0.0" } },
+        "node_modules/react-17": { name: "react", version: "17.0.2" },
+      }),
+    );
+    assert.deepEqual(analysis.installed, ["17.0.2"]);
+    assert.deepEqual(analysis.aliased, []);
+  });
+
+  test("a blocker is named after its package, with the alias beside it", async () => {
+    const blocker = only(
+      await check(
+        lock({
+          "": { dependencies: { gadget: "npm:widget@^1.0.0" } },
+          "node_modules/gadget": {
+            name: "widget",
+            version: "1.0.0",
+            peerDependencies: { react: "^18" },
+          },
+        }),
+      ),
+    );
+    assert.deepEqual(
+      [blocker.name, blocker.aliases, blocker.upgrade?.lowest],
+      ["widget", ["gadget"], "1.2.0"],
     );
   });
 });

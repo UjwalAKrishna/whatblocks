@@ -29,6 +29,8 @@ export interface Upgrade {
 export interface Blocker {
   name: string;
   version: string;
+  /** Other names it is installed under. */
+  aliases: string[];
   range: string;
   optional: boolean;
   /** The range rejects the installed versions of the target as well. */
@@ -58,6 +60,8 @@ export interface Unchecked {
 export interface Analysis {
   target: Target;
   installed: string[];
+  /** Other packages installed under the name of the target. */
+  aliased: { name: string; version: string }[];
   declaring: number;
   accepting: number;
   blockers: Blocker[];
@@ -132,9 +136,16 @@ export async function analyze(
     )
     .map((item) => item.version)
     .sort(semver.compareLoose);
+  const aliased = [...graph.packages.values()]
+    .filter(({ aliases }) => aliases.has(target.name))
+    .map(({ name, version }) => ({ name, version }))
+    .sort(byName);
+  // Package managers compare a peer range with the version found under that name.
+  const present = [...installed, ...aliased.map(({ version }) => version)];
   const analysis: Analysis = {
     target,
     installed,
+    aliased,
     declaring: 0,
     accepting: 0,
     blockers: [],
@@ -200,11 +211,12 @@ export async function analyze(
       return {
         name: item.name,
         version: item.version,
+        aliases: [...item.aliases].sort(),
         range,
         optional,
         alreadyBroken:
-          installed.length > 0 &&
-          !installed.some((version) => accepts(range, version)),
+          present.length > 0 &&
+          !present.some((version) => accepts(range, version)),
         acceptedTarget: semver.maxSatisfying(target.candidates, range, LOOSE),
         direct: hasDirect ? direct : null,
         via: roots(item),

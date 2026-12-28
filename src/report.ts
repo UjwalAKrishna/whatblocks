@@ -18,6 +18,7 @@ export function jsonReport(
   const {
     target,
     installed,
+    aliased,
     declaring,
     accepting,
     blockers,
@@ -34,6 +35,7 @@ export function jsonReport(
       version: target.version,
       kind: target.kind,
       installed,
+      aliased,
     },
     lockfile,
     registry,
@@ -63,15 +65,21 @@ export function textReport(
 ): string {
   const paint = (style: Style, text: string): string =>
     color ? styleText(style, text, { validateStream: false }) : text;
-  const { target, installed, blockers, workspace, unchecked } =
+  const { target, installed, aliased, blockers, workspace, unchecked } =
     printable(analysis);
   const field = target.kind === "engine" ? "engines.node" : "a peer range";
   const lines: string[] = [];
 
+  const present = [
+    ...installed,
+    ...aliased.map(
+      ({ name, version }) => `${name}@${version} as ${target.name}`,
+    ),
+  ];
   const from =
     target.kind === "engine"
       ? ""
-      : ` (installed: ${installed.join(", ") || "not installed"})`;
+      : ` (installed: ${present.join(", ") || "not installed"})`;
   lines.push(`${paint("bold", `${target.name} ${target.version}`)}${from}`);
   lines.push(paint("dim", `${lockfile.path}: ${lockfile.packages} packages`));
 
@@ -237,6 +245,8 @@ function notes(item: Blocker, everyBroken: boolean): string[] {
   const list: string[] = [];
   if (item.alreadyBroken && !everyBroken)
     list.push("already rejects the installed version");
+  if (item.aliases.length > 0)
+    list.push(`installed as ${item.aliases.join(", ")}`);
   if (item.optional) list.push("optional peer");
   if (item.droppedBy.length > 0) {
     list.push(`goes away with ${item.droppedBy.join(", ")}`);
