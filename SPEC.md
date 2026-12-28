@@ -56,6 +56,8 @@ yarn 2 and later), the manifest of each locked version is fetched from the regis
 - For each fix the report says whether every range that pulled the blocker in already admits a compatible release
   (refresh the lockfile), or a `package.json` or a parent package has to move first.
 - A transitive blocker is marked when the suggested upgrade of every parent no longer depends on it.
+- A package installed through an `npm:` alias is reported under its real name, with the alias beside it. When the alias is the name
+  of the target, the package is listed as what is installed there, and its version decides whether a conflict exists today.
 - Packages are linked to the direct dependencies that bring them in.
 - Workspace packages in the lockfile that declare a rejecting range themselves are listed separately.
 - A package that the lockfile resolved from another host is never looked up by name in the configured registry. It is unchecked.
