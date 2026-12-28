@@ -166,6 +166,7 @@ Blocked, releases could not be checked (1)
         acceptedTarget: null,
         direct: true,
         via: [],
+        droppedBy: [],
         status: "upgrade",
         upgrade: {
           lowest: "1.5.0",

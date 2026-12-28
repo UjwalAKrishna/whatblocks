@@ -38,6 +38,8 @@ export interface Blocker {
   direct: boolean | null;
   /** Direct dependencies that bring the package in. */
   via: string[];
+  /** Parents whose own suggested upgrade no longer depends on this package, when that is true of every parent. */
+  droppedBy: string[];
   status: "upgrade" | "none" | "unchecked";
   upgrade: Upgrade | null;
   /** Highest stable release, for blockers without a compatible one. */
@@ -206,10 +208,13 @@ export async function analyze(
         acceptedTarget: semver.maxSatisfying(target.candidates, range, LOOSE),
         direct: hasDirect ? direct : null,
         via: roots(item),
+        droppedBy: [],
         ...(await findUpgrade(item, target, graph, registry)),
       };
     }),
   );
+
+  await findDropped(analysis.blockers, graph, registry);
 
   for (const own of graph.workspaces) {
     const range =
@@ -415,6 +420,36 @@ async function rangeFromParent(
     ? release.value.dependencies[item.name]
     : undefined;
   return written === undefined ? null : withoutAlias(written);
+}
+
+/** A transitive blocker is gone once every parent is upgraded to a release that no longer depends on it. */
+async function findDropped(
+  blockers: Blocker[],
+  graph: LockGraph,
+  registry: Registry,
+): Promise<void> {
+  const byId = new Map(
+    blockers.map((item) => [`${item.name}@${item.version}`, item]),
+  );
+  for (const [id, blocker] of byId) {
+    const requests = graph.packages.get(id)?.requestedBy ?? [];
+    const parents = new Set<string>();
+    for (const request of requests) {
+      const parent = request.direct ? undefined : byId.get(request.parent);
+      const lowest = parent?.upgrade?.lowest;
+      if (!parent || !lowest) {
+        parents.clear();
+        break;
+      }
+      const release = await registry.manifest(parent.name, lowest);
+      if (!release.ok || blocker.name in release.value.dependencies) {
+        parents.clear();
+        break;
+      }
+      parents.add(`${parent.name}@${lowest}`);
+    }
+    blocker.droppedBy = [...parents].sort();
+  }
 }
 
 /** Returns a function that lists the direct dependencies above a package. */

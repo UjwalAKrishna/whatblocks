@@ -239,16 +239,17 @@ function isSequenceItem(text: string): boolean {
 
 /** Folding turns single line breaks into spaces, but keeps those around indented lines. */
 function fold(lines: string[]): string {
-  let result = lines[0] ?? "";
+  let result = "";
   let blanks = 0;
-  let previous = result;
-  for (const line of lines.slice(1)) {
+  let previous: string | undefined;
+  for (const line of lines) {
     if (line === "") {
       blanks++;
       continue;
     }
-    const literal = /^\s/.test(line) || /^\s/.test(previous);
-    if (literal) result += "\n".repeat(blanks + 1);
+    if (previous === undefined) result = "\n".repeat(blanks);
+    else if (/^\s/.test(line) || /^\s/.test(previous))
+      result += "\n".repeat(blanks + 1);
     else result += blanks > 0 ? "\n".repeat(blanks) : " ";
     result += line;
     previous = line;

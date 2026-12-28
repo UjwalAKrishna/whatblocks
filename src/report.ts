@@ -226,6 +226,9 @@ function notes(item: Blocker): string[] {
   const list: string[] = [];
   if (item.alreadyBroken) list.push("already rejects the installed version");
   if (item.optional) list.push("optional peer");
+  if (item.droppedBy.length > 0) {
+    list.push(`goes away with ${item.droppedBy.join(", ")}`);
+  }
   if (item.acceptedTarget) list.push(`accepts ${item.acceptedTarget}`);
   if (item.upgrade && item.upgrade.range === null)
     list.push("the newer release declares no range");
@@ -260,9 +263,18 @@ function table(
   return lines;
 }
 
+/** Keeps the end of a long range, which is where the newest accepted major is. */
 function shorten(range: string): string {
-  const text = range === "" ? "*" : range;
-  return text.length > MAX_RANGE ? `${text.slice(0, MAX_RANGE - 3)}...` : text;
+  if (range === "") return "*";
+  if (range.length <= MAX_RANGE) return range;
+  const parts = range.split("||").map((part) => part.trim());
+  let text = parts.pop() ?? "";
+  if (text.length > MAX_RANGE - 4) return `${range.slice(0, MAX_RANGE - 3)}...`;
+  for (let part = parts.pop(); part !== undefined; part = parts.pop()) {
+    if (part.length + text.length + 8 > MAX_RANGE) break;
+    text = `${part} || ${text}`;
+  }
+  return `... ${text}`;
 }
 
 /** Lockfile and registry text must not be able to drive the terminal. */

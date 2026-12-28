@@ -331,6 +331,31 @@ describe("how a blocker got in", () => {
     assert.equal(only(await check(nested("relaxed"))).upgrade?.inRange, true);
   });
 
+  test("a blocker that every upgraded parent drops is marked", async () => {
+    const graph = graphOf(
+      "react@18.2.0",
+      "stuck@1.0.0",
+      "dropped@1.0.0 as ^1.0.0",
+    );
+    const stuck = graph.packages.get("stuck@1.0.0");
+    assert.ok(stuck);
+    addRequest(stuck, {
+      parent: "dropped@1.0.0",
+      direct: false,
+      range: "^1.0.0",
+    });
+    const find = async (): Promise<Blocker | undefined> =>
+      (await check(graph)).blockers.find((item) => item.name === "stuck");
+    assert.deepEqual((await find())?.droppedBy, ["dropped@2.0.0"]);
+    // A second parent without an upgrade keeps it installed.
+    addRequest(stuck, {
+      parent: "react@18.2.0",
+      direct: false,
+      range: "^1.0.0",
+    });
+    assert.deepEqual((await find())?.droppedBy, []);
+  });
+
   test("cycles between packages end", async () => {
     const graph = nested("relaxed");
     const relaxed = graph.packages.get("relaxed@1.0.0");
