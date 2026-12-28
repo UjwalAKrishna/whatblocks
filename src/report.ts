@@ -1,5 +1,5 @@
 import { styleText } from "node:util";
-import type { Analysis, Blocker } from "./analyze.ts";
+import type { Analysis, Blocker, OverrideInfo } from "./analyze.ts";
 
 export interface LockInfo {
   kind: string;
@@ -22,6 +22,8 @@ export function jsonReport(
     declaring,
     accepting,
     blockers,
+    overridden,
+    heldBackBy,
     workspace,
     unchecked,
   } = analysis;
@@ -43,6 +45,7 @@ export function jsonReport(
       declaring,
       accepting,
       blocking: blockers.length,
+      overridden: overridden.length,
       upgrade: count("upgrade"),
       none: count("none"),
       uncheckedUpgrade: count("unchecked"),
@@ -50,6 +53,8 @@ export function jsonReport(
       unchecked: unchecked.length,
     },
     blockers,
+    overridden,
+    heldBackBy,
     workspace,
     unchecked,
   };
@@ -65,8 +70,16 @@ export function textReport(
 ): string {
   const paint = (style: Style, text: string): string =>
     color ? styleText(style, text, { validateStream: false }) : text;
-  const { target, installed, aliased, blockers, workspace, unchecked } =
-    printable(analysis);
+  const {
+    target,
+    installed,
+    aliased,
+    blockers,
+    overridden,
+    heldBackBy,
+    workspace,
+    unchecked,
+  } = printable(analysis);
   const field = target.kind === "engine" ? "engines.node" : "a peer range";
   const lines: string[] = [];
 
@@ -85,7 +98,11 @@ export function textReport(
 
   const everyBroken =
     blockers.length > 1 && blockers.every((item) => item.alreadyBroken);
-  const note = (item: Blocker): string[] => notes(item, everyBroken);
+  const note = (item: Blocker): string[] => {
+    // An override of the target itself has a section of its own.
+    const isSaid = item.override?.entry === heldBackBy?.entry;
+    return notes(isSaid ? { ...item, override: null } : item, everyBroken);
+  };
   const upgradable = blockers.filter((item) => item.status === "upgrade");
   if (upgradable.length > 0) {
     lines.push(
@@ -157,6 +174,37 @@ export function textReport(
     );
   }
 
+  if (heldBackBy) {
+    lines.push(
+      "",
+      paint("red", "Your own override keeps it at another version"),
+      `  ${describe(heldBackBy)}`,
+    );
+  }
+
+  if (overridden.length > 0) {
+    lines.push(
+      "",
+      paint(
+        "green",
+        `Rejects it, but overridden by your project (${overridden.length})`,
+      ),
+    );
+    lines.push(
+      ...table(
+        ["PACKAGE", "INSTALLED", "ACCEPTS", "OVERRIDE"],
+        overridden.map((item) => [
+          item.name,
+          item.version,
+          shorten(item.range),
+          describe(item.override),
+        ]),
+        overridden.map((item) => (item.optional ? ["optional peer"] : [])),
+        paint,
+      ),
+    );
+  }
+
   if (workspace.length > 0) {
     lines.push(
       "",
@@ -196,8 +244,16 @@ function summary(
   field: string,
   paint: (style: Style, text: string) => string,
 ): string {
-  const { declaring, accepting, blockers, unchecked, target } = analysis;
-  if (declaring === 0 && unchecked.length === 0) {
+  const {
+    declaring,
+    accepting,
+    blockers,
+    overridden,
+    heldBackBy,
+    unchecked,
+    target,
+  } = analysis;
+  if (declaring === 0 && unchecked.length === 0 && !heldBackBy) {
     const what =
       target.kind === "engine"
         ? "engines.node"
@@ -207,10 +263,14 @@ function summary(
       `No installed package declares ${what}, so none blocks it.`,
     );
   }
-  const counted = `${accepting} of ${declaring} packages that declare ${field} accept it`;
+  const counted = `${accepting} of ${declaring} packages that declare ${field} accept it${
+    overridden.length > 0 ? `, ${overridden.length} overridden` : ""
+  }`;
   if (blockers.length > 0) {
     return `${paint("red", `${blockers.length} ${blockers.length === 1 ? "blocker" : "blockers"}`)}, ${counted}`;
   }
+  if (heldBackBy)
+    return paint("red", `Only your override blocks it: ${counted}`);
   if (unchecked.length > 0) {
     return paint(
       "yellow",
@@ -218,6 +278,10 @@ function summary(
     );
   }
   return paint("green", `Nothing blocks it: ${counted}`);
+}
+
+function describe({ entry, value }: OverrideInfo): string {
+  return `"${entry}": "${value}"`;
 }
 
 function parents(item: Blocker): string {
@@ -233,6 +297,7 @@ function ancestors(item: Blocker): string {
 function how(item: Blocker): string {
   const { inRange } = item.upgrade ?? {};
   if (inRange) return "refresh the lockfile";
+  if (item.pinnedBy) return `change the override ${describe(item.pinnedBy)}`;
   if (item.direct) {
     const also = item.via.length > 0 ? `, also via ${ancestors(item)}` : "";
     return `${inRange === false ? "edit" : "see"} package.json${also}`;
@@ -247,6 +312,8 @@ function notes(item: Blocker, everyBroken: boolean): string[] {
     list.push("already rejects the installed version");
   if (item.aliases.length > 0)
     list.push(`installed as ${item.aliases.join(", ")}`);
+  if (item.override)
+    list.push(`the override ${describe(item.override)} rejects it too`);
   if (item.optional) list.push("optional peer");
   if (item.droppedBy.length > 0) {
     list.push(`goes away with ${item.droppedBy.join(", ")}`);

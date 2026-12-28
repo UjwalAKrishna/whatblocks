@@ -76,7 +76,7 @@ export function parseYarnClassic(text: string): LockGraph {
 }
 
 /** "npm:react@^17" and "npm:react" install react under another name; "npm:^17" does not. */
-function aliasedName(range: string): string | undefined {
+export function aliasedName(range: string): string | undefined {
   if (!range.startsWith("npm:")) return undefined;
   const rest = range.slice("npm:".length);
   return splitDescriptor(rest)?.name ?? (isRange(rest) ? undefined : rest);

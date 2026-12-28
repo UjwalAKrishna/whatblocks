@@ -70,7 +70,12 @@ async function run(options: Options): Promise<number> {
       ? jsonReport(analysis, info, registry.url)
       : textReport(analysis, info, color),
   );
-  if (analysis.blockers.length > 0 || analysis.workspace.length > 0) return 1;
+  if (
+    analysis.blockers.length > 0 ||
+    analysis.workspace.length > 0 ||
+    analysis.heldBackBy
+  )
+    return 1;
   return analysis.unchecked.length > 0 ? 3 : 0;
 }
 
