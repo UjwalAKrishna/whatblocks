@@ -19,6 +19,10 @@ deep@^1.0.0, deep@~1.1.0:
   version "2.1.0"
   resolved "https://registry.yarnpkg.com/old-widget/-/old-widget-2.1.0.tgz#cccc"
 
+"local-rules@link:./scripts/rules":
+  version "0.0.0"
+  uid ""
+
 react@^17.0.0:
   version "17.0.2"
   resolved "https://registry.yarnpkg.com/react/-/react-17.0.2.tgz#dddd"

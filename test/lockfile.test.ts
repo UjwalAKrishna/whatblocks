@@ -226,7 +226,7 @@ describe("yarn lockfiles", () => {
       "react@^17",
       "<<<<<<< HEAD\nreact@^17",
     );
-    assert.throws(() => parseLockfile(text), /merge conflict at line 22/);
+    assert.throws(() => parseLockfile(text), /merge conflict at line 26/);
   });
 
   test("yarn 2 and later", async () => {

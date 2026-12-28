@@ -42,6 +42,8 @@ export function parseYarnClassic(text: string): LockGraph {
     const first = splitDescriptor(entry.patterns[0] ?? "");
     const version = entry.fields.version;
     if (!first || !version) continue;
+    // A linked folder is part of the project, not an installed package.
+    if (first.range.startsWith("link:")) continue;
     const alias = first.range.startsWith("npm:")
       ? splitDescriptor(first.range.slice("npm:".length))
       : undefined;
@@ -104,13 +106,11 @@ function readClassic(text: string): ClassicEntry[] {
 }
 
 function classicTokens(line: string): string[] {
-  const matches = line.match(/"(?:[^"\\]|\\.)*"|[^\s,"]+/g) ?? [];
-  return matches
-    .map((token) => {
-      if (token.startsWith('"')) return JSON.parse(token) as string;
-      return token.endsWith(":") ? token.slice(0, -1) : token;
-    })
-    .filter((token) => token !== "");
+  const text = line.endsWith(":") ? line.slice(0, -1) : line;
+  const tokens = text.match(/"(?:[^"\\]|\\.)*"|[^\s,"]+/g) ?? [];
+  return tokens.map((token) =>
+    token.startsWith('"') ? (JSON.parse(token) as string) : token,
+  );
 }
 
 /** yarn 2 and later: YAML with peers and workspaces, but without engines. */
