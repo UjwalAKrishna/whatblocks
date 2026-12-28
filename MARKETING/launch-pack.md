@@ -14,7 +14,7 @@ First comment:
 >
 > npm stops at the first conflict, so you learn about the second one after fixing the first. The part I wanted most is the second table: the packages with no compatible release are the ones that decide whether the upgrade is a day or a month.
 >
-> It compares declared ranges and nothing else. `>=16` accepts React 19 whether or not the package works with it. It does not read overrides, and it does not check the peers of the release it suggests. The README lists eleven projects I compared it on and where the answer was incomplete.
+> It compares declared ranges and nothing else. `>=16` accepts React 19 whether or not the package works with it. It reads your `overrides` or `resolutions`, but it does not check the peers of the release it suggests. The README lists eleven projects I compared it on and where the answer was incomplete.
 >
 > Ranges are read with the `semver` package, the only runtime dependency. [Your own reason for building it.]
 

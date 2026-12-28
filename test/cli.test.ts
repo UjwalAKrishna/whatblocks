@@ -151,6 +151,7 @@ Blocked, releases could not be checked (1)
       declaring: 2,
       accepting: 1,
       blocking: 1,
+      overridden: 0,
       upgrade: 1,
       none: 0,
       uncheckedUpgrade: 0,
@@ -162,6 +163,8 @@ Blocked, releases could not be checked (1)
         name: "widget",
         version: "1.0.0",
         aliases: [],
+        override: null,
+        pinnedBy: null,
         range: "^18",
         optional: true,
         alreadyBroken: false,
@@ -243,6 +246,66 @@ Blocked, releases could not be checked (1)
       /^react 19\.2\.0 \(installed: old-widget@2\.1\.0 as react\)\n/,
     );
     assert.match(result.stdout, /\n {2}widget .*\n {4}.*installed as gadget/);
+  });
+
+  test("overrides: what they settle, what they hold back, and exit codes", async () => {
+    const lock = {
+      lockfileVersion: 3,
+      packages: {
+        "": { dependencies: { widget: "^1.0.0" } },
+        "node_modules/react": { version: "18.2.0" },
+        "node_modules/widget": {
+          version: "1.0.0",
+          peerDependencies: { react: "^18" },
+        },
+      },
+    };
+    const cwd = path.join(root, "overrides");
+    await mkdir(cwd);
+    await writeFile(path.join(cwd, "package-lock.json"), JSON.stringify(lock));
+    const withOverrides = async (overrides: object): Promise<Result> => {
+      await writeFile(
+        path.join(cwd, "package.json"),
+        JSON.stringify({ dependencies: { widget: "^1.0.0" }, overrides }),
+      );
+      return run(["react@19"], { cwd });
+    };
+
+    const settled = await withOverrides({ widget: { react: "^19" } });
+    assert.equal(settled.code, 0);
+    assert.equal(
+      settled.stdout,
+      `react 19.2.0 (installed: 18.2.0)
+package-lock.json: 2 packages
+
+Rejects it, but overridden by your project (1)
+  PACKAGE  INSTALLED  ACCEPTS  OVERRIDE
+  widget   1.0.0      ^18      "widget > react": "^19"
+
+Nothing blocks it: 0 of 1 packages that declare a peer range accept it, 1 overridden
+`,
+    );
+
+    const scoped = await withOverrides({ widget: { react: "18" } });
+    assert.equal(scoped.code, 1);
+    assert.match(
+      scoped.stdout,
+      /\n {4}the override "widget > react": "18" rejects it too\n/,
+    );
+
+    const held = await withOverrides({ react: "18" });
+    assert.equal(held.code, 1);
+    assert.match(
+      held.stdout,
+      /Your own override keeps it at another version\n {2}"react": "18"\n/,
+    );
+    assert.doesNotMatch(held.stdout, /rejects it too/);
+
+    const pinned = await withOverrides({ widget: "1.0.0" });
+    assert.match(
+      pinned.stdout,
+      /1\.5\.0 +change the override "widget": "1\.0\.0"\n/,
+    );
   });
 
   test("nothing blocks: exit 0", async () => {

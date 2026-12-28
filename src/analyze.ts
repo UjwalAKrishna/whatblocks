@@ -1,6 +1,14 @@
 import semver from "semver";
 import type { LockGraph, LockPackage } from "./graph.ts";
 import { withoutAlias } from "./npm.ts";
+import {
+  admits,
+  concerns,
+  holdsBack,
+  type Override,
+  peerOverrides,
+  requestOverride,
+} from "./overrides.ts";
 import type { Packument, Registry, Release } from "./registry.ts";
 
 const LOOSE = { loose: true };
@@ -26,6 +34,22 @@ export interface Upgrade {
   inRange: boolean | null;
 }
 
+/** An entry of `overrides`, `pnpm.overrides` or `resolutions`. */
+export interface OverrideInfo {
+  /** Such as "widget > react". */
+  entry: string;
+  value: string;
+}
+
+/** A package whose range rejects the target, but the project already replaces that range. */
+export interface Overridden {
+  name: string;
+  version: string;
+  range: string;
+  optional: boolean;
+  override: OverrideInfo;
+}
+
 export interface Blocker {
   name: string;
   version: string;
@@ -38,6 +62,10 @@ export interface Blocker {
   /** Highest other version the request allows that this package does accept. */
   acceptedTarget: string | null;
   direct: boolean | null;
+  /** An override of its range that does not admit the target either. */
+  override: OverrideInfo | null;
+  /** An override that decides which version of this package is installed. */
+  pinnedBy: OverrideInfo | null;
   /** Direct dependencies that bring the package in. */
   via: string[];
   /** Parents whose own suggested upgrade no longer depends on this package, when that is true of every parent. */
@@ -65,6 +93,9 @@ export interface Analysis {
   declaring: number;
   accepting: number;
   blockers: Blocker[];
+  overridden: Overridden[];
+  /** An override of the target itself that does not admit the version. */
+  heldBackBy: OverrideInfo | null;
   workspace: { name: string; path: string; range: string }[];
   unchecked: Unchecked[];
 }
@@ -149,6 +180,8 @@ export async function analyze(
     declaring: 0,
     accepting: 0,
     blockers: [],
+    overridden: [],
+    heldBackBy: null,
     workspace: [],
     unchecked: [],
   };
@@ -163,13 +196,12 @@ export async function analyze(
   const lookUp = async (
     item: LockPackage,
   ): Promise<Declared | { reason: string }> => {
-    const declared = await declaredRange(item, target, registry);
+    const declared = await declaredRange(item, target, graph, registry);
     if (!hasRanges(item, target.kind)) onProgress(++done, incomplete);
     return declared;
   };
 
-  const rejecting: { item: LockPackage; range: string; optional: boolean }[] =
-    [];
+  const rejecting: { item: LockPackage; declared: Rejected }[] = [];
   const results = await Promise.all(packages.map(lookUp));
   results.forEach((declared, index) => {
     const item = packages[index];
@@ -184,21 +216,31 @@ export async function analyze(
     }
     if (declared.range === null) return;
     analysis.declaring++;
-    const accepted = accepts(declared.range, target.version);
+    const { range, optional, override } = declared;
+    const accepted = accepts(range, target.version);
+    if (
+      !accepted &&
+      override &&
+      admits(override, target.name, target.version)
+    ) {
+      analysis.overridden.push({
+        name: item.name,
+        version: item.version,
+        range,
+        optional,
+        override: infoOf(override),
+      });
+      return;
+    }
     if (accepted === undefined) {
-      const reason = `cannot read its range "${declared.range}"`;
+      const reason = `cannot read its range "${range}"`;
       analysis.unchecked.push({
         name: item.name,
         version: item.version,
         reason,
       });
     } else if (accepted) analysis.accepting++;
-    else
-      rejecting.push({
-        item,
-        range: declared.range,
-        optional: declared.optional,
-      });
+    else rejecting.push({ item, declared: { ...declared, range } });
   });
 
   const roots = directAncestors(graph);
@@ -206,7 +248,9 @@ export async function analyze(
     item.requestedBy.some((request) => request.direct),
   );
   analysis.blockers = await Promise.all(
-    rejecting.map(async ({ item, range, optional }): Promise<Blocker> => {
+    rejecting.map(async ({ item, declared }): Promise<Blocker> => {
+      const { range, optional, override } = declared;
+      const inPlace = override?.range ?? range;
       const direct = item.requestedBy.some((request) => request.direct);
       return {
         name: item.name,
@@ -216,8 +260,9 @@ export async function analyze(
         optional,
         alreadyBroken:
           present.length > 0 &&
-          !present.some((version) => accepts(range, version)),
+          !present.some((version) => accepts(inPlace, version)),
         acceptedTarget: semver.maxSatisfying(target.candidates, range, LOOSE),
+        override: override ? infoOf(override) : null,
         direct: hasDirect ? direct : null,
         via: roots(item),
         droppedBy: [],
@@ -227,6 +272,12 @@ export async function analyze(
   );
 
   await findDropped(analysis.blockers, graph, registry);
+
+  const own =
+    target.kind === "peer"
+      ? holdsBack(graph, target.name, target.version)
+      : undefined;
+  if (own) analysis.heldBackBy = infoOf(own);
 
   for (const own of graph.workspaces) {
     const range =
@@ -243,6 +294,7 @@ export async function analyze(
       Number(b.direct) - Number(a.direct) ||
       byName(a, b),
   );
+  analysis.overridden.sort(byName);
   analysis.unchecked.sort(byName);
   analysis.workspace.sort((a, b) => (a.path < b.path ? -1 : 1));
   return analysis;
@@ -265,6 +317,14 @@ export function accepts(range: string, version: string): boolean | undefined {
 interface Declared {
   range: string | null;
   optional: boolean;
+  /** Replaces the range. */
+  override?: Override | undefined;
+}
+
+type Rejected = Declared & { range: string };
+
+function infoOf({ label, value }: Override): OverrideInfo {
+  return { entry: label, value };
 }
 
 function hasRanges(item: LockPackage, kind: Target["kind"]): boolean {
@@ -272,6 +332,47 @@ function hasRanges(item: LockPackage, kind: Target["kind"]): boolean {
 }
 
 async function declaredRange(
+  item: LockPackage,
+  target: Target,
+  graph: LockGraph,
+  registry: Registry,
+): Promise<Declared | { reason: string }> {
+  const locked = await rangeWithoutOverrides(item, target, registry);
+  if ("reason" in locked || locked.range === null) return locked;
+  if (target.kind === "engine") return locked;
+  const candidates = peerOverrides(graph, item, target.name);
+  if (graph.kind !== "pnpm") {
+    const override = candidates.find((candidate) =>
+      concerns(candidate, locked.range, graph.kind),
+    );
+    return { ...locked, override };
+  }
+
+  // pnpm writes the replaced range to the lockfile. What the package itself declares is in its manifest.
+  const applied = candidates.filter(
+    ({ resolved, range }) =>
+      locked.range === resolved || locked.range === range,
+  );
+  if (applied.length > 0 && !notInRegistry(item, registry)) {
+    const release = await registry.manifest(item.name, item.version);
+    const range = release.ok ? rangeOf(release.value, target) : null;
+    if (range !== null) {
+      const override = applied.find((candidate) =>
+        concerns(candidate, range, graph.kind),
+      );
+      if (override) return { ...locked, range, override };
+    }
+  }
+  // Releases that leave peers alone still install the one version that a rule without a path asks for.
+  const override = candidates.find(
+    (candidate) =>
+      candidate.path.length === 0 &&
+      concerns(candidate, locked.range, graph.kind),
+  );
+  return { ...locked, override };
+}
+
+async function rangeWithoutOverrides(
   item: LockPackage,
   target: Target,
   registry: Registry,
@@ -321,7 +422,13 @@ function notInRegistry(
 
 type Fix = Pick<
   Blocker,
-  "status" | "upgrade" | "newest" | "prerelease" | "deprecated" | "reason"
+  | "status"
+  | "upgrade"
+  | "newest"
+  | "prerelease"
+  | "deprecated"
+  | "reason"
+  | "pinnedBy"
 >;
 
 async function findUpgrade(
@@ -330,7 +437,9 @@ async function findUpgrade(
   graph: LockGraph,
   registry: Registry,
 ): Promise<Fix> {
+  const { ranges, pinnedBy } = await rangesInPlace(item, graph, registry);
   const none: Fix = {
+    pinnedBy,
     status: "none",
     upgrade: null,
     newest: null,
@@ -359,7 +468,7 @@ async function findUpgrade(
       lowest,
       highest: compatible.at(-1) ?? lowest,
       range: release ? rangeOf(release, target) : null,
-      inRange: await reachable(item, compatible, graph, registry),
+      inRange: reachable(ranges, compatible),
     },
   };
 }
@@ -395,19 +504,33 @@ function compatibleReleases(
   };
 }
 
-/** Whether every range that asks for this package admits one of the compatible releases. */
-async function reachable(
+/** The ranges that decide which version of a package is installed: those of its parents, or an override of them. */
+async function rangesInPlace(
   item: LockPackage,
-  compatible: string[],
   graph: LockGraph,
   registry: Registry,
-): Promise<boolean | null> {
-  if (item.requestedBy.length === 0) return null;
-  let unknown = false;
+): Promise<{ ranges: (string | null)[]; pinnedBy: OverrideInfo | null }> {
+  const ranges: (string | null)[] = [];
+  let pinnedBy: OverrideInfo | null = null;
   for (const request of item.requestedBy) {
-    const range =
+    const written =
       request.range ??
       (await rangeFromParent(item, request.parent, graph, registry));
+    const override = requestOverride(graph, item, request, written);
+    if (override) pinnedBy ??= infoOf(override);
+    ranges.push(override ? override.range : written);
+  }
+  return { ranges, pinnedBy };
+}
+
+/** Whether every range admits one of the compatible releases; null when that is unknown. */
+function reachable(
+  ranges: (string | null)[],
+  compatible: string[],
+): boolean | null {
+  if (ranges.length === 0) return null;
+  let unknown = false;
+  for (const range of ranges) {
     if (range === null || semver.validRange(range, LOOSE) === null)
       unknown = true;
     else if (

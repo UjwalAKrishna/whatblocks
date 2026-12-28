@@ -1,4 +1,5 @@
 /** What a lockfile says about the installed packages, in one shape for every package manager. */
+import type { Override } from "./overrides.ts";
 
 export interface LockPackage {
   id: string;
@@ -41,6 +42,7 @@ export interface LockGraph {
   kind: LockKind;
   packages: Map<string, LockPackage>;
   workspaces: WorkspacePackage[];
+  overrides: Override[];
   /**
    * Set when the lockfile does not name the direct dependencies, so they have to come from package.json. Finds the
    * package installed for a dependency as written there.
@@ -53,7 +55,13 @@ export interface LockGraph {
 export class LockfileError extends Error {}
 
 export function newGraph(kind: LockKind): LockGraph {
-  return { kind, packages: new Map(), workspaces: [], findDirect: undefined };
+  return {
+    kind,
+    packages: new Map(),
+    workspaces: [],
+    overrides: [],
+    findDirect: undefined,
+  };
 }
 
 /** Adds a package, or returns the one already recorded under the same name and version. */

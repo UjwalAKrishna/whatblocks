@@ -10,6 +10,7 @@ import {
   stringMap,
 } from "./graph.ts";
 import { parseNpmLock, withoutAlias } from "./npm.ts";
+import { addOverrides } from "./overrides.ts";
 import { parsePnpmLock } from "./pnpm.ts";
 import { YamlError } from "./yaml.ts";
 import { parseYarnBerry, parseYarnClassic } from "./yarn.ts";
@@ -71,14 +72,16 @@ export function parseLockfile(text: string): LockGraph {
 
 /**
  * Completes the graph from the project's package.json files. npm v1 and yarn 1 lockfiles do not say which dependencies
- * are direct; pnpm and yarn lockfiles do not record every range the project's own packages declare.
+ * are direct; pnpm and yarn lockfiles do not record every range the project's own packages declare. Overrides are
+ * only written in package.json, except for pnpm.
  */
 export async function addProjectManifests(
   graph: LockGraph,
   root: string,
 ): Promise<void> {
-  if (graph.kind === "npm" && !graph.findDirect) return;
   const manifest = await readManifest(root);
+  if (manifest) addOverrides(graph, manifest);
+  if (graph.kind === "npm" && !graph.findDirect) return;
   if (graph.findDirect && manifest) {
     const folders = [
       ".",

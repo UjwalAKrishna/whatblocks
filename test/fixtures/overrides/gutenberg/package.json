@@ -1,0 +1,25 @@
+{
+  "name": "gutenberg",
+  "private": true,
+  "devDependencies": {
+    "eslint": "^10.0.0",
+    "eslint-plugin-import": "^2.32.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-other": "^1.0.0"
+  },
+  "overrides": {
+    "@y/websocket-server": {
+      "yjs": "npm:@y/y@^14.0.0-rc.7"
+    },
+    "eslint-plugin-import": {
+      "eslint": "^10.0.0"
+    },
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "^10.0.0"
+    },
+    "eslint-plugin-react": {
+      "eslint": "^10.0.0"
+    }
+  }
+}

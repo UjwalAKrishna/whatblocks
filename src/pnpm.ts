@@ -14,6 +14,7 @@ import {
   stringMap,
 } from "./graph.ts";
 import { withoutAlias } from "./npm.ts";
+import { pnpmRules } from "./overrides.ts";
 import { parseYamlDocuments } from "./yaml.ts";
 
 const DIRECT_FIELDS = [
@@ -35,6 +36,7 @@ export function parsePnpmLock(text: string): LockGraph {
   }
 
   const graph = newGraph("pnpm");
+  graph.overrides = pnpmRules(dict(lock.overrides));
   const byKey = new Map<string, LockPackage>();
   for (const [key, value] of Object.entries(dict(lock.packages))) {
     const entry = dict(value);

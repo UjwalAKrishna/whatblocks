@@ -1,0 +1,89 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+overrides:
+  kit>react: '>=18'
+  follows@1>react: ^18.2.0
+  held>react: ^18.2.0
+  wide>react@>=16: ^18.2.0
+  workspace-file>react: ^19.0.0
+
+importers:
+
+  .:
+    dependencies:
+      react:
+        specifier: ^18.2.0
+        version: 18.2.0
+      kit:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+      follows:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+      held:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+      workspace-file:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+      wide:
+        specifier: ^1.0.0
+        version: 1.0.0(react@18.2.0)
+
+packages:
+
+  react@18.2.0:
+    resolution: {integrity: sha512-0000==}
+
+  kit@1.0.0:
+    resolution: {integrity: sha512-0000==}
+    peerDependencies:
+      react: '>=18'
+
+  follows@1.0.0:
+    resolution: {integrity: sha512-0000==}
+    peerDependencies:
+      react: ^18.2.0
+
+  held@1.0.0:
+    resolution: {integrity: sha512-0000==}
+    peerDependencies:
+      react: ^18.2.0
+
+  workspace-file@1.0.0:
+    resolution: {integrity: sha512-0000==}
+    peerDependencies:
+      react: ^19.0.0
+
+  wide@1.0.0:
+    resolution: {integrity: sha512-0000==}
+    peerDependencies:
+      react: ^18.2.0
+
+snapshots:
+
+  react@18.2.0: {}
+
+  kit@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  follows@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  held@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  workspace-file@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  wide@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0

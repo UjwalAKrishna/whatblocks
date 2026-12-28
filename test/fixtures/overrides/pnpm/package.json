@@ -1,0 +1,19 @@
+{
+  "name": "shop",
+  "dependencies": {
+    "react": "^18.2.0",
+    "kit": "^1.0.0",
+    "follows": "^1.0.0",
+    "held": "^1.0.0",
+    "workspace-file": "^1.0.0",
+    "wide": "^1.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "kit>react": ">=18",
+      "follows@1>react": "$react",
+      "held>react": "^18.2.0",
+      "wide>react@>=16": "^18.2.0"
+    }
+  }
+}

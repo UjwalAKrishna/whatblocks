@@ -76,6 +76,10 @@ Blocked, no release accepts it (4)
 | `needs a newer parent, via X` | A package you do not control pins it. X is the direct dependency that brings it in. |
 | `installed: P@N as X` | Another package P is installed under the name of the target, through an `npm:` alias. Peer ranges are compared with the version of P. |
 | `installed as X` | The package is installed under the alias X |
+| `Rejects it, but overridden by your project` | The range rejects the target, and an override in your project replaces that range with one that does not. Not a blocker. |
+| `change the override ...` | An override decides which version of the package you get, so that is the line to edit |
+| `the override ... rejects it too` | You already override this range, but not with one that admits the target |
+| `Your own override keeps it at another version` | An override of the target itself. The exit code is 1, even without a blocker. |
 | `goes away with X@N` | The suggested upgrade of every parent no longer depends on this package |
 | `already rejects the installed version` | This conflict exists today; the upgrade does not cause it |
 | `accepts 19.1.0` | The package pins another version of the major you asked for. Try that one. |
@@ -102,7 +106,7 @@ whatblocks <package>[@<version|range|tag>] [flags]
 | Exit code | Meaning |
 | :-- | :-- |
 | `0` | Nothing blocks |
-| `1` | At least one blocker, or one of your own packages declares a range without the target |
+| `1` | At least one blocker, or one of your own packages or overrides does not allow the target |
 | `2` | Usage or runtime error, with a message on stderr |
 | `3` | No blocker found, but some packages could not be checked |
 
@@ -112,7 +116,7 @@ whatblocks <package>[@<version|range|tag>] [flags]
 npx whatblocks react@19 --json | jq -r '.blockers[] | select(.status == "none") | .name'
 ```
 
-One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blockers`, `workspace` and `unchecked`. A blocker:
+One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blockers`, `overridden`, `heldBackBy`, `workspace` and `unchecked`. A blocker:
 
 ```json
 {
@@ -123,6 +127,8 @@ One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blocker
   "optional": false,
   "alreadyBroken": false,
   "acceptedTarget": null,
+  "override": null,
+  "pinnedBy": null,
   "direct": true,
   "via": [],
   "droppedBy": [],
@@ -140,7 +146,7 @@ One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blocker
 }
 ```
 
-`target.installed` lists the installed versions of the target, and `target.aliased` the packages (`name`, `version`) installed under its name. `status` is `upgrade`, `none` or `unchecked`. `upgrade.range` is `null` when the release no longer declares the peer. `upgrade.inRange` is `null` when a range could not be found. `direct` is `null` when the lockfile does not say and no `package.json` was read.
+`target.installed` lists the installed versions of the target, and `target.aliased` the packages (`name`, `version`) installed under its name. An override is an object such as `{ "entry": "widget > react", "value": "^19" }`: `override` replaces the range but rejects the target too, `pinnedBy` decides the version of the blocker, and `heldBackBy` is an override of the target itself. `overridden` has `name`, `version`, `range`, `optional` and `override`. `status` is `upgrade`, `none` or `unchecked`. `upgrade.range` is `null` when the release no longer declares the peer. `upgrade.inRange` is `null` when a range could not be found. `direct` is `null` when the lockfile does not say and no `package.json` was read.
 
 ## Lockfiles
 
@@ -153,6 +159,20 @@ One object: `version` (1), `target`, `lockfile`, `registry`, `summary`, `blocker
 | `yarn.lock` | yarn 1 | the registry, one request per package |
 
 The first run on a large yarn 1 project therefore takes longer. Metadata of exact versions is cached and not requested again.
+
+## Overrides
+
+Ranges that your project already replaces are not counted as blockers. The entries come from the `package.json` next to the lockfile:
+
+| Package manager | Field | What it does to a peer range |
+| :-- | :-- | :-- |
+| npm | `overrides`, nested to any depth, with `.`, versions and `$name` | Replaces it, for the package named and everything below it |
+| pnpm | `pnpm.overrides`, and the copy in `pnpm-lock.yaml`, which includes those from `pnpm-workspace.yaml` | Replaces it, for the package named |
+| yarn | `resolutions` | Only an entry for every copy of the target counts, such as `"react": "19.2.0"`. Yarn installs that version; yarn 4 still prints a warning about the peer. An entry such as `"widget/react"` does not reach a peer, so `widget` stays a blocker. |
+
+npm and yarn keep the original range in the lockfile, pnpm keeps the replaced one. For pnpm the original is therefore requested from the registry, one request per package concerned. When it cannot be fetched, the range in the lockfile is used.
+
+An npm override below a package covers a copy only if every way to it leads through that package. If one copy is outside, the package stays a blocker.
 
 ## Checked against real projects
 
@@ -175,7 +195,8 @@ On 2026-12-28 the reports for eleven open source lockfiles were compared with a 
 Blockers and the lowest and highest compatible releases matched in every row. What the comparison and a look at the reports also showed:
 
 - **Failed:** the pnpm repository itself uses pnpm's opt-in `v13` lockfile format. whatblocks refuses it with a message.
-- **Incomplete:** Gutenberg overrides the `eslint` peer of three plugins in `package.json`. whatblocks does not read overrides, so it still lists them, marked as conflicts that exist today.
+- **Fixed since:** Gutenberg overrides the `eslint` peer of three plugins in `package.json`. whatblocks used to list them as blockers of `eslint@10`. It now reports them as overridden and exits 0.
+- **Fixed since:** n8n overrides `zod` for the whole project, and pnpm writes the replaced range to the lockfile. For `zod@3` whatblocks used to list 30 blockers. It now reads what the packages themselves declare, lists one, and names the override.
 - **Fixed since:** Dify installs another package under the name `vite`. whatblocks used to report `vite` as not installed. It now prints `installed: @voidzero-dev/vite-plus-core@8.4.4001 as vite`.
 - **Correct but easy to misread:** for `emoji-mart` 3 in Rocket.Chat it suggests 5.0.0, which declares no React range because it is a different kind of package. The note "the newer release declares no range" is the hint to read its changelog.
 
@@ -186,7 +207,7 @@ On the sample project above, applying the suggested upgrades and removing `react
 - It compares declared ranges. `>=16` says yes to React 19 whether or not the package works with it, and a package that uses React without declaring a peer is not seen.
 - `UPGRADE TO` is the lowest release that accepts the target. It may be a major upgrade with breaking changes, and its own new peers are not checked. Run whatblocks again after upgrading.
 - `react-dom` and similar packages must match the version of their partner exactly at run time. Their ranges do not say so.
-- `overrides`, `resolutions`, `peerDependencyRules` and `packageExtensions` are not read from your configuration.
+- `peerDependencyRules` and `packageExtensions` are not read from your configuration. With `--lockfile -` there is no `package.json` to read overrides from.
 - `.npmrc` and registry credentials are not read. Private packages are listed as not checked. A package that your lockfile resolved from another host is never looked up by name on the configured registry.
 - bun and deno lockfiles, and engines other than Node.js, are not supported.
 
