@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check that the tag is on main and matches package.json
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_REF_NAME points to a commit that is not on main"
+            exit 1
+          fi
+          expected="v$(node -p 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match package.json version ($expected)"
+            exit 1
+          fi
+
+  # Publishes through npm trusted publishing (OIDC), so no token is stored in the repository.
+  # The trusted publisher on npmjs.com must name this repository, the file release.yml and the
+  # environment npm, and must allow "npm publish".
+  #
+  # Fallback if trusted publishing is not configured (npm only offers it for a package that
+  # already exists, so this includes the first release): add an NPM_TOKEN secret and set it on
+  # the publish step:
+  #   env:
+  #     NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  #
+  # Provenance requires the repository to be public.
+  npm:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm
+    env:
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Pack
+        run: |
+          mkdir "$RUNNER_TEMP/pack"
+          npm pack --pack-destination "$RUNNER_TEMP/pack"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: ${{ runner.temp }}/pack/*.tgz
+          if-no-files-found: error
+      - name: Update npm
+        run: npm install --global npm@12
+      # The first release of a new package uses the NPM_TOKEN secret, because npm only lets
+      # you add a trusted publisher to a package that already exists. Once the trusted
+      # publisher is configured on npmjs.com, delete the secret and later releases use OIDC.
+      - name: Publish with token
+        if: env.HAS_NPM_TOKEN == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          npm config set //registry.npmjs.org/:_authToken "$NODE_AUTH_TOKEN"
+          npm publish "$RUNNER_TEMP"/pack/whatblocks-*.tgz --provenance --access public
+      - name: Publish with trusted publishing
+        if: env.HAS_NPM_TOKEN != 'true'
+        run: npm publish "$RUNNER_TEMP"/pack/whatblocks-*.tgz --provenance --access public
+
+  github-release:
+    needs: npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: ${{ runner.temp }}/pack
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/pack/*.tgz --generate-notes --verify-tag

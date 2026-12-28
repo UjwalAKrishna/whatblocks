@@ -1,0 +1,57 @@
+{
+  "name": "shop",
+  "lockfileVersion": 3,
+  "packages": {
+    "": {
+      "name": "shop",
+      "workspaces": ["packages/*"],
+      "dependencies": {
+        "react": "^18.2.0",
+        "widget": "^1.0.0",
+        "legacy": "npm:old-widget@^2.0.0"
+      },
+      "devDependencies": { "tool": "^1.0.0" },
+      "engines": { "node": "^20" }
+    },
+    "packages/ui": {
+      "name": "@shop/ui",
+      "version": "1.0.0",
+      "dependencies": { "widget": "^2.0.0" },
+      "peerDependencies": { "react": "^18" }
+    },
+    "node_modules/@shop/ui": { "resolved": "packages/ui", "link": true },
+    "packages/ui/node_modules/widget": {
+      "version": "2.0.0",
+      "resolved": "https://registry.npmjs.org/widget/-/widget-2.0.0.tgz",
+      "peerDependencies": { "react": ">=17" }
+    },
+    "node_modules/react": {
+      "version": "18.2.0",
+      "resolved": "https://registry.npmjs.org/react/-/react-18.2.0.tgz",
+      "engines": { "node": ">=0.10.0" }
+    },
+    "node_modules/widget": {
+      "version": "1.0.0",
+      "resolved": "https://registry.npmjs.org/widget/-/widget-1.0.0.tgz",
+      "dependencies": { "deep": "~1.1.0" },
+      "peerDependencies": { "react": "^18" },
+      "peerDependenciesMeta": { "react": { "optional": true } }
+    },
+    "node_modules/widget/node_modules/deep": {
+      "version": "1.1.0",
+      "resolved": "https://npm.example.test/deep/-/deep-1.1.0.tgz",
+      "engines": ["node >= 0.6"]
+    },
+    "node_modules/deep": { "version": "3.0.0" },
+    "node_modules/legacy": {
+      "name": "old-widget",
+      "version": "2.1.0",
+      "resolved": "https://registry.npmjs.org/old-widget/-/old-widget-2.1.0.tgz",
+      "dependencies": { "deep": "^3.0.0" }
+    },
+    "node_modules/tool": {
+      "version": "1.0.0",
+      "resolved": "git+ssh://git@github.com/example/tool.git#0123456789abcdef0123456789abcdef01234567"
+    }
+  }
+}
