@@ -113,7 +113,7 @@ function addDirect(graph: LockGraph, folder: string, manifest: Dict): void {
   for (const [name, written] of Object.entries(requests)) {
     const target = graph.findDirect?.(name, written);
     if (target)
-      addRequest(target, {
+      addRequest(target, name, {
         parent: folder,
         direct: true,
         range: withoutAlias(written),

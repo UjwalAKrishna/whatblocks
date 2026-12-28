@@ -69,7 +69,11 @@ export function parsePnpmLock(text: string): LockGraph {
     for (const [name, reference] of Object.entries(requests)) {
       const target = findReference(name, reference, format, find);
       if (target)
-        addRequest(target, { parent: parent.id, direct: false, range: null });
+        addRequest(target, name, {
+          parent: parent.id,
+          direct: false,
+          range: null,
+        });
     }
   }
 
@@ -97,7 +101,7 @@ export function parsePnpmLock(text: string): LockGraph {
           typeof written === "string"
             ? fromCatalog(name, written, catalogs)
             : null;
-        addRequest(target, {
+        addRequest(target, name, {
           parent: path,
           direct: true,
           range: range === null ? null : withoutAlias(range),

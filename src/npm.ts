@@ -65,6 +65,7 @@ function parsePackages(entries: Dict): LockGraph {
         typeof entry.resolved === "string" ? entry.resolved : undefined,
       ),
     });
+    if (folder !== added.name) added.aliases.add(folder);
     byPath.set(path, added);
   }
 
@@ -82,7 +83,7 @@ function parsePackages(entries: Dict): LockGraph {
     for (const [name, range] of Object.entries(requests)) {
       const target = resolveFrom(path, name, byPath);
       if (!target) continue;
-      addRequest(target, {
+      addRequest(target, name, {
         parent: parent?.id ?? (path || "."),
         direct: inRepository,
         range: withoutAlias(range),
@@ -147,6 +148,7 @@ function addLevel(
       nodeEngine: undefined,
       source: sourceFromUrl(reference ? entry.version : resolved),
     });
+    if (alias) added.aliases.add(key);
     level.packages.set(key, added);
     children.push({ entry, added });
   }
@@ -157,7 +159,7 @@ function addLevel(
     for (const [name, range] of Object.entries(stringMap(entry.requires))) {
       const target = findUpwards(own, name);
       if (target) {
-        addRequest(target, {
+        addRequest(target, name, {
           parent: added.id,
           direct: false,
           range: withoutAlias(range),

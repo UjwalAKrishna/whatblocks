@@ -11,6 +11,8 @@ export interface LockPackage {
   nodeEngine: string | null | undefined;
   /** Set when the package did not come from a registry, or came from a registry on another host. */
   source: PackageSource;
+  /** Other names it is installed under, as in `"vite": "npm:rolldown-vite@7"`. */
+  aliases: Set<string>;
   requestedBy: Request[];
 }
 
@@ -57,7 +59,7 @@ export function newGraph(kind: LockKind): LockGraph {
 /** Adds a package, or returns the one already recorded under the same name and version. */
 export function addPackage(
   graph: LockGraph,
-  entry: Omit<LockPackage, "id" | "requestedBy">,
+  entry: Omit<LockPackage, "id" | "aliases" | "requestedBy">,
 ): LockPackage {
   const id = `${entry.name}@${entry.version}`;
   const existing = graph.packages.get(id);
@@ -68,12 +70,23 @@ export function addPackage(
     }
     return existing;
   }
-  const created: LockPackage = { id, ...entry, requestedBy: [] };
+  const created: LockPackage = {
+    id,
+    ...entry,
+    aliases: new Set(),
+    requestedBy: [],
+  };
   graph.packages.set(id, created);
   return created;
 }
 
-export function addRequest(target: LockPackage, request: Request): void {
+/** `name` is the name the parent asks for, which differs from the package's own when it is an alias. */
+export function addRequest(
+  target: LockPackage,
+  name: string,
+  request: Request,
+): void {
+  if (name !== target.name) target.aliases.add(name);
   const known = target.requestedBy.some(
     (other) =>
       other.parent === request.parent &&
