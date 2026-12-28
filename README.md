@@ -157,10 +157,10 @@ On 2026-12-28 the reports for eleven open source lockfiles were compared with a 
 
 | Project | Lockfile | Targets compared |
 | :-- | :-- | :-- |
-| n8n | pnpm 9 | react@19, eslint@10, typescript@7 |
+| n8n | pnpm 9 | react@19, eslint@10, typescript@7, node@14 |
 | Excalidraw | pnpm 9 | react@19, eslint@10, typescript@7, node@14 |
 | Bluesky social-app | pnpm 9 | react@19, eslint@10, typescript@7 |
-| Dify | pnpm 9 | react@19, eslint@10, node@14 |
+| Dify | pnpm 9 | react@19, eslint@10, typescript@7, node@14 |
 | Gutenberg | npm 3 | react@19, eslint@10, typescript@7 |
 | Jitsi Meet | npm 3 | react@19, eslint@10, typescript@7, node@14 |
 | Superset frontend | npm 3 | react@19, eslint@10, typescript@7 |
@@ -176,7 +176,7 @@ Blockers and the lowest and highest compatible releases matched in every row. Wh
 - **Incomplete:** Dify installs another package under the name `vite`. whatblocks reports `vite` itself as not installed.
 - **Correct but easy to misread:** for `emoji-mart` 3 in Rocket.Chat it suggests 5.0.0, which declares no React range because it is a different kind of package. The note "the newer release declares no range" is the hint to read its changelog.
 
-On the sample project above, applying the suggested upgrades and removing `react-beautiful-dnd` gave a tree that `npm install` resolved without a conflict. Before that, the same install with React 19 failed with `ERESOLVE`.
+On the sample project above, applying the suggested upgrades and removing `react-beautiful-dnd` gave a tree that `npm install` resolved without a conflict. Before that, installing with React 19 and no lockfile failed with `ERESOLVE`.
 
 ## Limits
 
