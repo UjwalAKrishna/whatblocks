@@ -208,6 +208,7 @@ describe("yarn lockfiles", () => {
     assert.equal(graph.kind, "yarn");
     assert.deepEqual([...graph.packages.keys()].sort(), [
       "@scope/kit@3.1.0",
+      "any-widget@4.0.0",
       "deep@1.1.0",
       "old-widget@2.1.0",
       "react@17.0.2",

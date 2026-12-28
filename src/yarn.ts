@@ -1,3 +1,4 @@
+import semver from "semver";
 import {
   addPackage,
   addRequest,
@@ -44,11 +45,9 @@ export function parseYarnClassic(text: string): LockGraph {
     if (!first || !version) continue;
     // A linked folder is part of the project, not an installed package.
     if (first.range.startsWith("link:")) continue;
-    const alias = first.range.startsWith("npm:")
-      ? splitDescriptor(first.range.slice("npm:".length))
-      : undefined;
+    const alias = aliasedName(first.range);
     const added = addPackage(graph, {
-      name: alias?.name ?? first.name,
+      name: alias ?? first.name,
       version,
       peers: undefined,
       optionalPeers: new Set(),
@@ -73,6 +72,17 @@ export function parseYarnClassic(text: string): LockGraph {
     }
   }
   return graph;
+}
+
+/** "npm:react@^17" and "npm:react" install react under another name; "npm:^17" does not. */
+function aliasedName(range: string): string | undefined {
+  if (!range.startsWith("npm:")) return undefined;
+  const rest = range.slice("npm:".length);
+  return splitDescriptor(rest)?.name ?? (isRange(rest) ? undefined : rest);
+}
+
+function isRange(text: string): boolean {
+  return semver.validRange(text, { loose: true }) !== null;
 }
 
 function readClassic(text: string): ClassicEntry[] {

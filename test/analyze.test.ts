@@ -438,6 +438,7 @@ describe("packages from elsewhere", () => {
       analysis.unchecked.map((item) => `${item.name}: ${item.reason}`),
       [
         "@scope/kit: not found in the registry",
+        "any-widget: not found in the registry",
         "deep: resolved from another registry (npm.example.test)",
         "old-widget: not found in the registry",
         "tool: not from a registry (git+ssh://github.com/example/tool.git)",

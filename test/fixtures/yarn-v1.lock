@@ -34,3 +34,7 @@ react@^17.0.0:
 "widget@>= 1.0.0 < 2", widget@^1.0.0:
   version "1.0.0"
   resolved "https://registry.yarnpkg.com/widget/-/widget-1.0.0.tgz#eeee"
+
+"legacy-kit@npm:any-widget":
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/any-widget/-/any-widget-4.0.0.tgz#ffff"
