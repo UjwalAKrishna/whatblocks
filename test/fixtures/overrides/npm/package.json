@@ -1,0 +1,29 @@
+{
+  "name": "shop",
+  "dependencies": {
+    "react": "^18.2.0",
+    "kit": "^1.0.0",
+    "follows": "^1.0.0",
+    "held": "^1.0.0",
+    "loose": "^1.0.0",
+    "versioned": "^1.0.0"
+  },
+  "overrides": {
+    "kit": {
+      "react": "^19.0.0"
+    },
+    "follows@^1": {
+      "react": "$react"
+    },
+    "held": {
+      "react": "^18.2.0"
+    },
+    "versioned@2": {
+      "react": "^19.0.0"
+    },
+    "loose": {
+      "react@^16": "^19.0.0"
+    },
+    "pinned": "1.0.0"
+  }
+}

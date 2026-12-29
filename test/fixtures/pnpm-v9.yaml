@@ -1,0 +1,105 @@
+---
+lockfileVersion: "9.0"
+
+importers:
+  .:
+    packageManagerDependencies:
+      pnpm:
+        specifier: 11.0.0
+        version: 11.0.0
+
+packages:
+  pnpm@11.0.0:
+    resolution: { integrity: sha512-0000== }
+---
+lockfileVersion: "9.0"
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+catalogs:
+  default:
+    react:
+      specifier: ^18.2.0
+      version: 18.2.0
+  tools:
+    widget:
+      specifier: ^1.0.0
+      version: 1.0.0
+
+importers:
+  .:
+    dependencies:
+      "@scope/kit":
+        specifier: ^3.0.0
+        version: 3.1.0(react@18.2.0)
+      react:
+        specifier: "catalog:"
+        version: 18.2.0
+
+  packages/ui:
+    dependencies:
+      legacy:
+        specifier: npm:old-widget@^2.0.0
+        version: old-widget@2.1.0
+      patched:
+        specifier: https://codeload.github.com/example/patched/tar.gz/0123456
+        version: https://codeload.github.com/example/patched/tar.gz/0123456
+      widget:
+        specifier: catalog:tools
+        version: 1.0.0(react@18.2.0)
+
+packages:
+  "@scope/kit@3.1.0":
+    resolution: { integrity: sha512-1111== }
+    engines: { node: ^18.18.0 || >=20, npm: ">=9" }
+    peerDependencies:
+      react: ^18.0.0
+
+  old-widget@2.1.0:
+    resolution: { integrity: sha512-2222== }
+    deprecated: |-
+      No longer maintained: use widget.
+
+      See the readme.
+
+  patched@https://codeload.github.com/example/patched/tar.gz/0123456:
+    resolution:
+      { tarball: https://codeload.github.com/example/patched/tar.gz/0123456 }
+    version: 0.4.0
+    peerDependencies:
+      react: ^18
+
+  react@18.2.0:
+    resolution: { integrity: sha512-3333== }
+    engines: { node: ">=0.10.0" }
+
+  widget@1.0.0:
+    resolution: { integrity: sha512-4444== }
+    peerDependencies:
+      "@types/react": "*"
+      react: ^18
+    peerDependenciesMeta:
+      "@types/react":
+        optional: true
+
+snapshots:
+  "@scope/kit@3.1.0(react@18.2.0)":
+    dependencies:
+      react: 18.2.0
+      widget: 1.0.0(react@18.2.0)
+    transitivePeerDependencies:
+      - "@types/react"
+
+  old-widget@2.1.0: {}
+
+  patched@https://codeload.github.com/example/patched/tar.gz/0123456(react@18.2.0):
+    dependencies:
+      react: 18.2.0
+
+  react@18.2.0: {}
+
+  widget@1.0.0(react@18.2.0):
+    dependencies:
+      react: 18.2.0

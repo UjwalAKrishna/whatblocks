@@ -1,0 +1,14 @@
+{
+  "name": "shop",
+  "private": true,
+  "dependencies": {
+    "react": "^18.2.0",
+    "kit": "^1.0.0",
+    "scoped": "^1.0.0"
+  },
+  "resolutions": {
+    "**/react": "19.2.0",
+    "kit/pinned": "1.0.0",
+    "scoped/other": "1.0.0"
+  }
+}

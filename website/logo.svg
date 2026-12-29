@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 80" width="330" height="80" role="img" aria-labelledby="t">
+  <title id="t">whatblocks</title>
+  <g fill="#7a8794">
+    <rect x="6" y="46" width="20" height="20" rx="4"/>
+    <rect x="54" y="46" width="20" height="20" rx="4"/>
+  </g>
+  <rect x="30" y="46" width="20" height="20" rx="4" fill="#d9541e"/>
+  <path d="M40 10v22M31 24l9 9 9-9" fill="none" stroke="#d9541e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="90" y="54" textLength="232" lengthAdjust="spacingAndGlyphs" font-family="ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace" font-size="42" font-weight="700" fill="#7a8794">what<tspan fill="#d9541e">blocks</tspan></text>
+</svg>

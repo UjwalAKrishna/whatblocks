@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Demo recording page</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./terminal-player.css">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0a0c0f; color: #eef1f4; }
+  body { font-family: system-ui, "Segoe UI", sans-serif; }
+
+  .stage { display: flex; flex-direction: column; width: 1920px; height: 1080px; padding: 40px 96px 36px; }
+  header { display: flex; align-items: baseline; gap: 28px; height: 64px; white-space: nowrap; }
+  header strong { font-size: 40px; font-weight: 650; }
+  header span { overflow: hidden; color: #a5aeb8; font-size: 28px; text-overflow: ellipsis; }
+
+  #terminal { flex: 1; min-height: 0; margin-top: 20px; }
+  #terminal .tp { --tp-line-height: 1.14; display: flex; flex-direction: column; height: 100%; }
+  #terminal .tp-window { display: flex; flex: 1; flex-direction: column; min-height: 0; border-radius: 14px; }
+  #terminal .tp-viewport { flex: 1; height: auto; min-height: 0; padding: 20px 32px; scrollbar-width: none; }
+  #terminal .tp-bar { padding: 14px 24px; font-size: 26px; }
+  #terminal .tp-caption {
+    display: flex; align-items: center; justify-content: center;
+    height: 104px; min-height: 0; margin: 12px 0 0;
+    font-size: 34px; line-height: 1.3; text-align: center;
+  }
+
+  .card {
+    position: fixed; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px;
+    padding: 0 160px; background: #0a0c0f; text-align: center;
+    opacity: 0; visibility: hidden; transition: opacity 250ms linear, visibility 0s 250ms;
+  }
+  .card.is-on { opacity: 1; visibility: visible; transition: opacity 250ms linear; }
+  .card.is-cut { transition: none; }
+  .card h1 { font-size: 112px; font-weight: 680; letter-spacing: -0.02em; line-height: 1.1; }
+  .card h1::after { content: ""; display: block; width: 96px; height: 6px; margin: 36px auto 0; background: var(--tp-accent); }
+  .card p { max-width: 1400px; color: #b9c1ca; font-size: 44px; line-height: 1.35; text-wrap: balance; }
+  .card code {
+    max-width: 100%; padding: 24px 44px; border: 1px solid var(--tp-border); border-radius: 12px;
+    background: var(--tp-bg); font: 44px/1.4 var(--tp-font); font-variant-ligatures: none; overflow-wrap: anywhere;
+  }
+  .card code::before { content: "$ "; color: var(--tp-accent); font-weight: 700; }
+  .card .url { color: #eef1f4; font-size: 36px; overflow-wrap: anywhere; }
+
+  .progress { position: fixed; z-index: 2; inset: auto 0 0; height: 6px; background: #1a1e24; }
+  .progress div { height: 100%; background: var(--tp-accent); transform: scaleX(0); transform-origin: left; }
+</style>
+</head>
+<body>
+<main class="stage">
+  <header><strong data-field="product"></strong><span data-field="tagline"></span></header>
+  <div id="terminal"></div>
+</main>
+<section class="card" id="opening"><h1 data-field="product"></h1><p data-field="tagline"></p></section>
+<section class="card" id="closing"><h1 data-field="product"></h1><code data-field="install"></code><p class="url" data-field="url"></p></section>
+<div class="progress"><div></div></div>
+
+<script type="module">
+  import { createPlayer, DEFAULT_TIMING, maxColumns, parseAnsi } from './terminal-player.js';
+
+  // 20 px is still 13 px when the video is watched at 720p. Below that, wrap instead of shrinking.
+  const MAX_FONT = 23; // the full report, 26 lines, has to fit
+  const MIN_FONT = 20;
+
+  const $ = (selector) => document.querySelector(selector);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function fitFont(data, tp) {
+    const viewport = tp.querySelector('.tp-viewport');
+    const css = getComputedStyle(viewport);
+    const width = viewport.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const height = viewport.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+    const probe = document.createElement('span');
+    probe.style.cssText = 'position:absolute;font:100px var(--tp-font)';
+    probe.textContent = '0'.repeat(50);
+    tp.append(probe);
+    const ratio = probe.getBoundingClientRect().width / 50 / 100;
+    probe.remove();
+
+    const frames = data.scenes.flatMap((s) => s.steps).filter((s) => s.type === 'frame');
+    const frameRows = Math.max(1, ...frames.map((s) => parseAnsi(s.text).length));
+    const columns = Math.max(1, maxColumns(data));
+    const wanted = Math.min(MAX_FONT, width / (columns * ratio), height / (frameRows * 1.18));
+    const size = Math.max(MIN_FONT, Math.floor(wanted * 2) / 2);
+    tp.style.setProperty('--tp-font-size', `${size}px`);
+    if (columns * ratio * size > width) {
+      tp.classList.add('tp--wrap');
+      console.warn(`Widest line is ${columns} columns; ${Math.floor(width / (ratio * size))} fit, so it wraps.`);
+    }
+    if (frameRows * 1.18 * size > height) {
+      console.warn(`Tallest frame is ${frameRows} rows; ${Math.floor(height / (1.18 * size))} fit, so it is cut off.`);
+    }
+  }
+
+  async function run() {
+    const response = await fetch('./demo-data.json');
+    if (!response.ok) throw new Error(`demo-data.json: HTTP ${response.status}`);
+    const data = await response.json();
+    const timing = { ...DEFAULT_TIMING, ...data.timing };
+    if (data.accent) document.documentElement.style.setProperty('--tp-accent', data.accent);
+    for (const node of document.querySelectorAll('[data-field]')) {
+      node.textContent = data[node.dataset.field] ?? '';
+      if (!node.textContent) node.hidden = true;
+    }
+    document.title = data.product;
+
+    const player = createPlayer($('#terminal'), { data, controls: false });
+    fitFont(data, player.element);
+
+    const total = timing.titleMs + player.duration + timing.closingMs;
+    const started = performance.now();
+    const bar = $('.progress div');
+    (function draw() {
+      const fraction = Math.min(1, (performance.now() - started) / total);
+      bar.style.transform = `scaleX(${fraction})`;
+      if (fraction < 1) requestAnimationFrame(draw);
+    })();
+
+    $('#opening').classList.add('is-cut', 'is-on'); // no fade: the first video frame is the full card
+    await wait(timing.titleMs - 250);
+    player.play();
+    player.pause(); // empty terminal under the fading card
+    $('#opening').classList.remove('is-cut', 'is-on');
+    await wait(250);
+    player.play();
+    await player.finished;
+    $('#closing').classList.add('is-on');
+    await wait(timing.closingMs);
+    window.__demoDone = true;
+  }
+
+  run().catch((error) => {
+    console.error(error);
+    window.__demoError = String(error);
+  });
+</script>
+</body>
+</html>

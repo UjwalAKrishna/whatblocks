@@ -1,0 +1,202 @@
+/*
+ * terminal-player.css - override any --tp-* property on .tp or an ancestor.
+ * --tp-accent is the only one most products need to set.
+ */
+:where(:root) {
+  --tp-accent: #4cc2a0;
+  --tp-bg: #101317;
+  --tp-bar-bg: #191d23;
+  --tp-border: #2c323a;
+  --tp-fg: #d6dbe1;
+  --tp-muted: #98a1ac;
+  --tp-font: "Cascadia Mono", "SF Mono", SFMono-Regular, Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --tp-rows: 16;
+  --tp-line-height: 1.45;
+
+  /* 16-colour ANSI palette, readable on --tp-bg */
+  --tp-c0: #3a424d;
+  --tp-c1: #f2777a;
+  --tp-c2: #7fcf8a;
+  --tp-c3: #e5c06c;
+  --tp-c4: #74aef5;
+  --tp-c5: #c99bea;
+  --tp-c6: #66c9d4;
+  --tp-c7: #d6dbe1;
+  --tp-c8: #8a94a1;
+  --tp-c9: #ff9497;
+  --tp-c10: #9be5a5;
+  --tp-c11: #f5d68b;
+  --tp-c12: #98c5ff;
+  --tp-c13: #dcb8f7;
+  --tp-c14: #8be0ea;
+  --tp-c15: #ffffff;
+}
+
+.tp {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+.tp *,
+.tp *::before {
+  box-sizing: border-box;
+}
+
+.tp-window {
+  /* About 44 columns on a 320 px phone, 80 or more from 760 px up. */
+  font-size: var(--tp-font-size, clamp(11px, 1.95cqi, 15px));
+  overflow: hidden;
+  border: 1px solid var(--tp-border);
+  border-radius: 10px;
+  background: var(--tp-bg);
+  color: var(--tp-fg);
+  text-align: left;
+}
+
+.tp-bar {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.65em 1em;
+  border-bottom: 1px solid var(--tp-border);
+  background: var(--tp-bar-bg);
+}
+
+.tp-dots {
+  display: flex;
+  flex: none;
+  gap: 0.45em;
+}
+
+.tp-dots i {
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  background: #4a525d;
+}
+
+.tp-title {
+  overflow: hidden;
+  color: var(--tp-muted);
+  font: 500 0.92em/1.4 system-ui, "Segoe UI", sans-serif;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tp-viewport {
+  height: calc(var(--tp-rows) * var(--tp-line-height) * 1em + 2em);
+  overflow: auto;
+  padding: 1em;
+  scrollbar-color: var(--tp-border) transparent;
+  scrollbar-width: thin;
+}
+
+.tp-screen {
+  font-family: var(--tp-font);
+  font-variant-emoji: text;
+  font-variant-ligatures: none;
+  line-height: var(--tp-line-height);
+  tab-size: 8;
+}
+
+.tp-line {
+  min-height: calc(var(--tp-line-height) * 1em);
+  white-space: pre;
+}
+
+/* A glyph from a fallback font, held to one column. */
+.tp-cell {
+  display: inline-block;
+  width: 1ch;
+}
+
+/* Box-drawing output and full-screen frames need rows that touch. */
+.tp-tight {
+  min-height: 1.18em;
+  line-height: 1.18;
+}
+
+.tp-command,
+.tp--wrap .tp-line {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tp-command:not(:first-child) {
+  margin-top: 0.6em;
+}
+
+.tp-prompt {
+  color: var(--tp-accent);
+  font-weight: 700;
+}
+
+.tp-typed {
+  color: #ffffff;
+}
+
+.tp-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 1px;
+  background: var(--tp-accent);
+  vertical-align: -0.2em;
+}
+
+/* Caption and controls sit on the host page, so they follow its text colour. */
+.tp-caption {
+  min-height: 3em;
+  margin: 0.9em 0 0;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.tp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.tp-button {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.tp-button[hidden] {
+  display: none;
+}
+
+.tp-button:hover {
+  border-color: currentColor;
+}
+
+.tp-button[aria-current="true"] {
+  border-color: var(--tp-accent);
+  box-shadow: inset 0 0 0 1px var(--tp-accent);
+}
+
+.tp-play {
+  min-width: 5.5rem;
+  font-weight: 600;
+}
+
+.tp-viewport:focus-visible,
+.tp-button:focus-visible {
+  outline: 2px solid var(--tp-accent);
+  outline-offset: 2px;
+}
+
+.tp-viewport:focus-visible {
+  outline-offset: -2px;
+}

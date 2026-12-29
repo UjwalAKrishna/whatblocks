@@ -1,0 +1,13 @@
+{
+  "name": "whatblocks-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "capture": "node capture.mjs",
+    "record": "node record.mjs --data ../../website/demo-data.json --out ../../assets",
+    "og": "node og.mjs --data ../../website/demo-data.json --out ../../assets/og-preview.png"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
